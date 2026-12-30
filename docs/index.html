@@ -2,30 +2,92 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Squish</title>
-<meta name="description" content="An Android mood tracker where your year is a board of squishy tiles.">
+<meta name="description" content="A mood tracker where your year is a board of squishy tiles. Try it here or get it for Android.">
 <meta name="theme-color" content="#dce3f7" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#262a54" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
+<script type="module" src="js/app.js"></script>
 </head>
 <body>
-<main>
-  <section class="words">
-    <h1>Squish</h1>
-    <p class="lead">Your year, one squishy tile per day.</p>
-    <p>Slide across the tile to say how today went, let go, and it lands on the board. Add a few words so you remember why.</p>
-    <p><a class="get" href="squish.apk" download>Download for Android</a></p>
-    <p class="small">Android 8 or newer. Free, no account, and your days stay on your phone. <a href="https://github.com/aethor1/squish">See the code</a></p>
-  </section>
-  <section class="toy" aria-label="Try it">
-    <canvas id="board" aria-hidden="true"></canvas>
-    <div class="say"><strong id="title" aria-live="polite">Try it</strong><span id="date"></span></div>
-    <canvas id="tile" tabindex="0" role="slider" aria-label="How was today" aria-valuemin="1" aria-valuemax="7" aria-valuenow="4" aria-valuetext="Not colored yet"></canvas>
-    <p class="small">Sample year with made-up days. Nothing here is saved.</p>
+<aside>
+  <h1>Squish</h1>
+  <p class="lead">Your year, one squishy tile per day.</p>
+  <p class="about">This is a demo with a made-up year in it. Change anything you like; it stays in this browser.</p>
+  <a class="get" href="squish.apk" download><span class="long">Download for Android</span><span class="short">Get the app</span></a>
+  <p class="small">Android 8 or newer. Free, no account, and it can't go online. <a href="https://github.com/aethor1/squish">See the code</a></p>
+</aside>
+
+<main id="app">
+  <header>
+    <h2 id="year"></h2>
+    <button id="before" class="icon" aria-label="Year before"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button>
+    <button id="after" class="icon" aria-label="Year after"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
+    <button id="jump" class="text"></button>
+    <button id="more" class="icon" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M4 12h.01M12 12h.01M20 12h.01"/></svg></button>
+  </header>
+  <canvas id="board" tabindex="0" role="slider" aria-label="Day" aria-valuemin="1"></canvas>
+  <section id="panel">
+    <div class="says">
+      <div>
+        <strong id="title" aria-live="polite"></strong>
+        <span id="date"></span>
+      </div>
+      <button id="photos"><span id="thumb"></span><b id="count" hidden></b></button>
+    </div>
+    <canvas id="tile" tabindex="0" role="slider" aria-label="Mood" aria-valuemin="1" aria-valuemax="7"></canvas>
+    <div class="note">
+      <textarea id="note" rows="2" maxlength="280" aria-label="Note for this day"></textarea>
+      <button id="action" class="text"></button>
+    </div>
   </section>
 </main>
-<script src="toy.js"></script>
+
+<dialog id="menu" class="sheet" aria-label="Menu">
+  <button data-do="recap"></button>
+  <button data-do="play"></button>
+  <button data-do="share"></button>
+  <button data-do="save">Save a backup</button>
+  <button data-do="load">Load a backup</button>
+  <button data-do="empty"></button>
+  <p class="small">Backups work in the Android app too. Reminders, the home screen widget and automatic photos are only there.</p>
+</dialog>
+
+<dialog id="album" class="sheet" aria-labelledby="album-date">
+  <h3 id="album-date"></h3>
+  <p class="small">Attach photos from this day. They stay in this browser.</p>
+  <button id="attach" class="solid">Attach photos</button>
+  <div id="grid"></div>
+  <button id="remove-all" class="text" hidden></button>
+</dialog>
+
+<dialog id="viewer" aria-label="Photo">
+  <img id="viewed" alt="">
+  <div class="bar"><button id="viewer-close" class="text">Close</button><span id="viewer-count"></span></div>
+  <button id="viewer-before" class="icon" aria-label="Photo before"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button>
+  <button id="viewer-after" class="icon" aria-label="Photo after"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
+  <button id="viewer-remove" class="text"></button>
+</dialog>
+
+<dialog id="ask" aria-labelledby="ask-text">
+  <p id="ask-text"></p>
+  <form method="dialog"><button id="ask-no" class="text" value="no">Cancel</button><button id="ask-yes" class="text" value="yes"></button></form>
+</dialog>
+
+<dialog id="story" aria-label="Year recap">
+  <div class="stage">
+    <div id="bars" aria-hidden="true"></div>
+    <button id="story-close" class="text">Close</button>
+    <div id="scene" aria-live="polite"></div>
+    <canvas id="host" aria-hidden="true"></canvas>
+    <div class="turn"><button id="story-back" class="text">Back</button><button id="story-next" class="text">Next</button></div>
+  </div>
+</dialog>
+
+<input id="pick-photos" type="file" accept="image/*" multiple hidden>
+<input id="pick-backup" type="file" accept="application/json,.json" hidden>
+<noscript>Squish needs JavaScript to run here. You can still <a href="squish.apk">download the Android app</a>.</noscript>
 </body>
 </html>
