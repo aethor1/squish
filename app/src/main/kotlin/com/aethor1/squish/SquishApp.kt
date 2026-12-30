@@ -37,12 +37,14 @@ import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.maxLength
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -57,7 +59,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
@@ -125,8 +130,9 @@ fun SquishTheme(skin: Skin, content: @Composable () -> Unit) {
             bodyMedium = words.copy(fontSize = 15.sp, lineHeight = 20.sp),
             labelLarge = words.copy(fontWeight = FontWeight(700), fontSize = 15.sp, lineHeight = 20.sp),
         ),
-        content = content,
-    )
+    ) {
+        CompositionLocalProvider(LocalContentColor provides text, content = content)
+    }
 }
 
 @Composable
@@ -147,7 +153,7 @@ fun SquishApp(store: DayStore) {
     var sliding by remember { mutableStateOf<Int?>(null) }
     var splash by remember { mutableStateOf<Splash?>(null) }
     var hint by remember { mutableStateOf<String?>(null) }
-    var cleared by remember { mutableStateOf<Pair<LocalDate, Day>?>(null) }
+    var undoable by remember { mutableStateOf<Pair<LocalDate, Day>?>(null) }
     var noteVersion by remember { mutableIntStateOf(0) }
     var menu by rememberSaveable { mutableStateOf(false) }
     var shownUntil by remember { mutableStateOf<LocalDate?>(null) }
@@ -188,7 +194,7 @@ fun SquishApp(store: DayStore) {
         stopPlaying()
         focus.clearFocus()
         hint = null
-        cleared = null
+        undoable = null
         selectedDay = date.toEpochDay()
     }
 
@@ -241,13 +247,13 @@ fun SquishApp(store: DayStore) {
             )
         }
         val panel: @Composable () -> Unit = {
-            val day = days[selected]
+            val shown = shownUntil ?: selected
+            val day = days[shown]
             val title = when {
-                shownUntil != null -> shownUntil?.format(DateTimeFormatter.ofPattern("MMMM", Locale.ENGLISH)).orEmpty()
                 sliding != null -> Mood.entries[sliding!!].word
                 hint != null -> hint.orEmpty()
                 day != null -> Mood.entries[day.mood].word
-                selected == today -> "How was today?"
+                shown == today -> "How was today?"
                 else -> "How was this day?"
             }
             Row(Modifier.fillMaxWidth().heightIn(min = 58.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -260,7 +266,7 @@ fun SquishApp(store: DayStore) {
                         modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                     )
                     Text(
-                        selected.format(longDate),
+                        shown.format(longDate),
                         style = MaterialTheme.typography.bodyMedium,
                         color = Color(skin.quiet),
                         maxLines = 1,
@@ -281,30 +287,40 @@ fun SquishApp(store: DayStore) {
                     sliding = it
                 },
                 onMood = { mood ->
-                    store.set(selected, Day(mood, store.days.value[selected]?.note.orEmpty()))
-                    cleared = null
+                    val before = store.days.value[selected]
+                    store.set(selected, Day(mood, before?.note.orEmpty()))
+                    undoable = before?.takeIf { it.mood != mood }?.let { selected to it }
                     hint = null
                     splash = Splash(selected)
                 },
                 modifier = Modifier.fillMaxWidth().height(132.dp),
             )
-            val undo = cleared?.takeIf { it.first == selected }?.second
+            val playingNow = shownUntil != null
+            val undo = undoable?.takeIf { it.first == selected && !playingNow }?.second
             Note(
-                key = selected to noteVersion,
-                start = day?.note.orEmpty(),
-                enabled = day != null,
+                key = if (playingNow) Unit else selected to noteVersion,
+                start = if (playingNow) "" else day?.note.orEmpty(),
+                enabled = day != null && !playingNow,
+                hint = if (playingNow) "Playing ${selected.year}" else if (day != null) "A few words about why" else "Squish the tile to color this day",
                 skin = skin,
                 onNote = { text ->
-                    store.days.value[selected]?.let { if (it.note != text) store.set(selected, it.copy(note = text)) }
+                    store.days.value[selected]?.let {
+                        if (it.note != text) {
+                            store.set(selected, it.copy(note = text))
+                            undoable = null
+                        }
+                    }
                 },
-                action = if (undo != null) "Undo" else if (day != null) "Clear" else null,
+                action = if (playingNow) "Stop" else if (undo != null) "Undo" else if (day != null) "Clear" else null,
                 onAction = {
-                    if (undo != null) {
+                    if (playingNow) {
+                        stopPlaying()
+                    } else if (undo != null) {
                         store.set(selected, undo)
-                        cleared = null
+                        undoable = null
                         splash = Splash(selected)
                     } else {
-                        cleared = store.days.value[selected]?.let { selected to it }
+                        undoable = store.days.value[selected]?.let { selected to it }
                         store.set(selected, null)
                         focus.clearFocus()
                     }
@@ -384,10 +400,12 @@ private fun Arrow(name: String, direction: Float, enabled: Boolean, onClick: () 
     IconButton(onClick, Modifier.semantics { contentDescription = name }, enabled) {
         Canvas(Modifier.size(24.dp)) {
             val reach = 3.5.dp.toPx() * direction
-            val tip = Offset(center.x + reach, center.y)
-            for (y in listOf(-1f, 1f)) {
-                drawLine(color, tip, Offset(center.x - reach, center.y + y * 7.dp.toPx()), 3.2.dp.toPx(), StrokeCap.Round)
+            val chevron = Path().apply {
+                moveTo(center.x - reach, center.y - 7.dp.toPx())
+                lineTo(center.x + reach, center.y)
+                lineTo(center.x - reach, center.y + 7.dp.toPx())
             }
+            drawPath(chevron, color, style = Stroke(3.2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
         }
     }
 }
@@ -397,6 +415,7 @@ private fun Note(
     key: Any,
     start: String,
     enabled: Boolean,
+    hint: String,
     skin: Skin,
     onNote: (String) -> Unit,
     action: String?,
@@ -410,7 +429,7 @@ private fun Note(
         Modifier
             .fillMaxWidth()
             .background(Color(skin.blank), RoundedCornerShape(18.dp))
-            .heightIn(min = 54.dp)
+            .heightIn(min = 72.dp)
             .padding(start = 18.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -424,13 +443,13 @@ private fun Note(
             inputTransformation = InputTransformation.maxLength(NOTE_LIMIT),
             textStyle = MaterialTheme.typography.bodyLarge.copy(color = Color(skin.text)),
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-            lineLimits = TextFieldLineLimits.MultiLine(1, 3),
+            lineLimits = TextFieldLineLimits.MultiLine(1, 2),
             cursorBrush = SolidColor(Color(skin.text)),
             decorator = { inner ->
                 Box(contentAlignment = Alignment.CenterStart) {
                     if (field.text.isEmpty()) {
                         Text(
-                            if (enabled) "A few words about why" else "Squish the tile to color this day",
+                            hint,
                             color = Color(skin.quiet),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,

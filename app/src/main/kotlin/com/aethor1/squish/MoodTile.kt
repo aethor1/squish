@@ -149,7 +149,7 @@ fun MoodTile(
             },
     ) {
         val strip = 24.dp.toPx()
-        jelly(size.width, size.height - strip, press.value + breath, finger, face, side, live ?: settledMood, asleep)
+        jelly(size.width, size.height - strip, press.value + breath, finger, face, side, live ?: settledMood, asleep, if (asleep) Color(skin.quiet) else Color(INK))
         drawIntoCanvas { canvas ->
             val step = size.width / 7f
             val chosen = live?.roundToInt() ?: mood
@@ -172,6 +172,7 @@ private fun DrawScope.jelly(
     side: Color,
     mood: Float,
     asleep: Boolean,
+    ink: Color,
 ) {
     val depth = height * 0.15f
     val room = width * 0.03f
@@ -210,7 +211,6 @@ private fun DrawScope.jelly(
         CornerRadius(height * 0.03f),
     )
 
-    val ink = Color(INK)
     val squash = 1f - 0.35f * press
     val cx = width / 2 + (finger - 0.5f) * width * 0.16f * press
     val cy = (top + bottom) / 2 + dent * 0.35f
