@@ -50,7 +50,7 @@ Everything stays on your phone. There's no account and the app can't use the int
 
 ## Run it yourself
 
-You need [JDK 21](https://adoptium.net/temurin/releases/?version=21) and the [Android SDK](https://developer.android.com/studio) with platform 37.2.
+You need [JDK 21](https://adoptium.net/temurin/releases/?version=21) and the [Android SDK](https://developer.android.com/studio) with platform 37.2. Set `ANDROID_HOME` to your SDK folder, or open the project in Android Studio.
 
 1. Clone it
    ```sh
