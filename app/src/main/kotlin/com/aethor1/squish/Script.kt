@@ -31,6 +31,9 @@ private fun name(day: DayOfWeek) = day.getDisplayName(TextStyle.FULL, Locale.ENG
 private fun times(count: Int) = if (count == 1) "once" else "$count times"
 private fun dayCount(count: Int) = if (count == 1) "1 day" else "$count days"
 
+fun <T> spread(items: List<T>, count: Int): List<T> =
+    if (items.size <= count) items else List(count) { items[it * (items.size - 1) / (count - 1)] }
+
 fun wordOfTheYear(days: Map<LocalDate, Day>): Pair<String, Int>? = days.values
     .flatMap { day -> Regex("[\\p{L}']+").findAll(day.note.lowercase(Locale.ENGLISH)).map { it.value.trim('\'') }.toSet() }
     .filter { it.length >= 4 && it !in tinyWords }

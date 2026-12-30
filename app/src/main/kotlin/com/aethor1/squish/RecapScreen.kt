@@ -247,7 +247,7 @@ private fun SceneView(
             }
             Show.Photos -> {
                 val kept = dayToKeep(recap, photos.map { it.first }.toSet())
-                Collage(photos.filter { it.first != kept }.take(4), skin, rest)
+                Collage(spread(photos.filter { it.first != kept }, 4), skin, rest)
             }
             Show.Letter -> LetterText(story, calm, rest, onDownload)
             Show.Ending -> Column(rest, Arrangement.spacedBy(16.dp)) {

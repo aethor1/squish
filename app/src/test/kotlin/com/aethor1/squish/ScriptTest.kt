@@ -56,4 +56,11 @@ class ScriptTest {
         val fridays = even.mapValues { (date, day) -> if (date.dayOfWeek == java.time.DayOfWeek.FRIDAY) Day(6) else day }
         assertTrue(scenes(fridays).any { "Fridays" in it.title })
     }
+
+    @Test
+    fun photosSpanTheWholeYear() {
+        assertEquals(listOf(1, 34, 67, 100), spread((1..100).toList(), 4))
+        assertEquals(listOf(1, 2, 3), spread(listOf(1, 2, 3), 4))
+        assertEquals(listOf(1, 2, 3, 5), spread((1..5).toList(), 4))
+    }
 }
