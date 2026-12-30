@@ -167,6 +167,13 @@ fun MoodTile(
     }
 }
 
+@Composable
+fun Face(mood: Float, squash: Float, skin: Skin, modifier: Modifier = Modifier) {
+    Canvas(modifier) {
+        jelly(size.width, size.height, squash, 0.5f, Color(skin.face(mood)), Color(skin.side(mood)), mood, false, Color(INK))
+    }
+}
+
 private fun DrawScope.jelly(
     width: Float,
     height: Float,

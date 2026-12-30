@@ -35,6 +35,29 @@ fun drawPicture(context: Context, skin: Skin, year: Int, days: Map<LocalDate, Da
     return bitmap
 }
 
+fun drawRecap(context: Context, skin: Skin, recap: Recap, lines: List<String>): Bitmap {
+    val bitmap = Bitmap.createBitmap(WIDTH, 1920, Bitmap.Config.ARGB_8888)
+    val canvas = Canvas(bitmap)
+    canvas.drawColor(skin.mat)
+    val words = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        typeface = ResourcesCompat.getFont(context, R.font.bricolage) ?: Typeface.DEFAULT_BOLD
+        color = skin.quiet
+        textSize = 48f
+    }
+    canvas.drawText("My ${recap.year}", EDGE, 170f, words)
+    words.color = skin.text
+    words.textSize = 100f
+    while (words.measureText(recap.title) > WIDTH - EDGE * 2) words.textSize -= 2f
+    canvas.drawText(recap.title, EDGE - 4, 285f, words)
+    words.textSize = 46f
+    lines.forEachIndexed { i, line -> canvas.drawText(line, EDGE, 385f + i * 66f, words) }
+    val top = 385f + lines.size * 66f
+    canvas.drawText("Squish", WIDTH - EDGE - words.measureText("Squish"), 1920f - 60f, words.apply { color = skin.quiet })
+    canvas.translate(EDGE, top)
+    TilePainter(skin).board(canvas, BoardLayout(WIDTH - EDGE * 2, 1920f - 140f - top, 9f), recap.year, recap.days, null)
+    return bitmap
+}
+
 fun sharePicture(context: Context, bitmap: Bitmap, year: Int): Intent {
     val folder = File(context.cacheDir, "shared").apply { mkdirs() }
     val file = File(folder, "squish-$year.png")
