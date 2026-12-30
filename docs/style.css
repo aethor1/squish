@@ -1,0 +1,146 @@
+@font-face {
+  font-family: Bricolage;
+  src: url(bricolage.woff2) format("woff2");
+  font-weight: 200 800;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: light dark;
+  --mat: #dce3f7;
+  --text: #232859;
+  --quiet: #50588c;
+  --get: #ffb534;
+  --get-side: #ba8247;
+  --ink: #2a1f4a;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --mat: #262a54;
+    --text: #eff1ff;
+    --quiet: #b0b7e6;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--mat);
+  color: var(--text);
+  font: 500 1.125rem/1.5 Bricolage, system-ui, sans-serif;
+}
+
+main {
+  min-height: 100svh;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: clamp(24px, 4vh, 48px) clamp(20px, 5vw, 64px);
+  display: grid;
+  grid-template-columns: 1fr minmax(300px, 400px);
+  gap: clamp(32px, 7vw, 112px);
+  align-items: center;
+}
+
+h1 {
+  margin: 0;
+  font-size: clamp(4.5rem, 12vw, 9rem);
+  font-weight: 800;
+  line-height: 0.9;
+  letter-spacing: -0.045em;
+}
+
+p {
+  margin: 0 0 1.1em;
+  max-width: 34ch;
+}
+
+.lead {
+  margin: 0.7em 0 0.6em;
+  font-size: 1.6rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.small {
+  font-size: 0.95rem;
+  color: var(--quiet);
+  max-width: 38ch;
+}
+
+a {
+  color: inherit;
+  text-underline-offset: 3px;
+}
+
+.get {
+  display: inline-block;
+  margin: 0.5em 0 0.4em;
+  padding: 0.75em 1.4em 0.8em;
+  border-radius: 20px;
+  background: var(--get);
+  color: var(--ink);
+  font-weight: 700;
+  text-decoration: none;
+  box-shadow: 0 9px 0 var(--get-side);
+  transition: transform 0.09s, box-shadow 0.09s;
+}
+
+.get:active {
+  transform: translateY(7px) scaleX(1.02);
+  box-shadow: 0 2px 0 var(--get-side);
+}
+
+:focus-visible {
+  outline: 3px solid var(--text);
+  outline-offset: 5px;
+  border-radius: 20px;
+}
+
+.toy canvas {
+  display: block;
+  width: 100%;
+  touch-action: none;
+  cursor: pointer;
+  user-select: none;
+}
+
+#board {
+  height: min(54svh, 520px);
+}
+
+#tile {
+  height: 132px;
+}
+
+.say {
+  display: flex;
+  flex-direction: column;
+  margin: 14px 0 8px;
+  line-height: 1.25;
+}
+
+.say strong {
+  font-size: 1.65rem;
+  font-weight: 800;
+}
+
+.say span {
+  font-size: 0.95rem;
+  color: var(--quiet);
+}
+
+.toy .small {
+  margin: 14px 0 0;
+}
+
+@media (max-width: 760px) {
+  main {
+    grid-template-columns: minmax(0, 440px);
+    justify-content: center;
+    align-items: start;
+  }
+}

@@ -1,8 +1,31 @@
 <!doctype html>
 <html lang="en">
+<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Squish</title>
-<h1>Squish</h1>
-<p>Your year as a board of squishy tiles. The Android app is on its way.</p>
+<meta name="description" content="An Android mood tracker where your year is a board of squishy tiles.">
+<meta name="theme-color" content="#dce3f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#262a54" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <section class="words">
+    <h1>Squish</h1>
+    <p class="lead">Your year, one squishy tile per day.</p>
+    <p>Slide across the tile to say how today went, let go, and it lands on the board. Add a few words so you remember why.</p>
+    <p><a class="get" href="squish.apk" download>Download for Android</a></p>
+    <p class="small">Android 8 or newer. Free, no account, and your days stay on your phone. <a href="https://github.com/aethor1/squish">See the code</a></p>
+  </section>
+  <section class="toy" aria-label="Try it">
+    <canvas id="board" aria-hidden="true"></canvas>
+    <div class="say"><strong id="title" aria-live="polite">Try it</strong><span id="date"></span></div>
+    <canvas id="tile" tabindex="0" role="slider" aria-label="How was today" aria-valuemin="1" aria-valuemax="7" aria-valuenow="4" aria-valuetext="Not colored yet"></canvas>
+    <p class="small">Sample year with made-up days. Nothing here is saved.</p>
+  </section>
+</main>
+<script src="toy.js"></script>
+</body>
 </html>
