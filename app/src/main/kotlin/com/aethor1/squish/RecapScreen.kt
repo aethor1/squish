@@ -252,7 +252,10 @@ private fun SceneView(
             Show.Letter -> LetterText(story, calm, rest, onDownload)
             Show.Ending -> Column(rest, Arrangement.spacedBy(16.dp)) {
                 Button(onShare, colors = ButtonDefaults.buttonColors(Color(INK), Color.White)) { Text("Share your ${recap.year}") }
-                BoardReveal(recap, calm, Skin.Day, Modifier.weight(1f).fillMaxWidth())
+                BoardReveal(
+                    recap, calm, Skin.Day,
+                    Modifier.weight(1f).fillMaxWidth().background(Color(Skin.Day.mat), RoundedCornerShape(24.dp)).padding(14.dp),
+                )
             }
         }
     }

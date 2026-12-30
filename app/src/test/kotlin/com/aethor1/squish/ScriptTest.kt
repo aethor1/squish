@@ -48,4 +48,12 @@ class ScriptTest {
         assertEquals("practice" to 3, wordOfTheYear(days))
         assertNull(wordOfTheYear(year(Day(4, "one"), Day(4, "two"))))
     }
+
+    @Test
+    fun weekdaysOnlyShowWithARealGap() {
+        val even = (0 until 28).associate { start.plusDays(it.toLong()) to Day(4) }
+        assertFalse(scenes(even).any { it.show == Show.Weekdays })
+        val fridays = even.mapValues { (date, day) -> if (date.dayOfWeek == java.time.DayOfWeek.FRIDAY) Day(6) else day }
+        assertTrue(scenes(fridays).any { "Fridays" in it.title })
+    }
 }
