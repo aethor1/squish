@@ -244,7 +244,8 @@ fun SquishApp(store: DayStore) {
     fun openRecap(year: Int) {
         stopPlaying()
         focus.clearFocus()
-        if (Recap.of(year, store.days.value) == null) hint = "Color $RECAP_NEEDS days first" else recapYear = year
+        val left = RECAP_NEEDS - store.days.value.keys.count { it.year == year }
+        if (left > 0) hint = "Color $left more ${if (left == 1) "day" else "days"} first" else recapYear = year
     }
 
     BackHandler(shownUntil != null) { stopPlaying() }

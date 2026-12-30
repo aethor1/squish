@@ -17,6 +17,8 @@ An Android mood tracker where your year is a board of squishy tiles.
 
 ![Sliding across the tile and letting go](screenshots/squish.gif)
 
+![Four pages of the year recap](screenshots/recap.png)
+
 The days in these screenshots are made up.
 
 ## Why I made it
@@ -27,7 +29,9 @@ The days in these screenshots are made up.
 
 - Slide across the big tile to pick one of 7 moods. The face changes as you go. Let go and it lands on the board.
 - Add a few words about why.
+- See the photos you took on any day, and attach more, including ones that are only in Google Photos.
 - Drag across the board to look back through your days.
+- Get a recap where the tile tells you the story of your year, using your own notes and photos. On phones with Gemini Nano, the letter at the end is written on the phone.
 - Play your year from January, with the face acting out every day.
 - Put the whole year on your home screen as a widget.
 - Get a nightly reminder, only if today is still blank.
@@ -43,6 +47,7 @@ Everything stays on your phone. There's no account and the app can't use the int
 - [Kotlin](https://kotlinlang.org) and [Jetpack Compose](https://developer.android.com/compose)
 - The board is one canvas. Each tile has its own spring, which is where the wobble and the wave come from.
 - Days are saved in one JSON file with [kotlinx.serialization](https://github.com/Kotlin/kotlinx.serialization)
+- The recap letter uses [ML Kit's Prompt API](https://developers.google.com/ml-kit/genai) when the phone supports it, and a built-in letter when it doesn't
 - The site is plain HTML, CSS and JavaScript
 - The font is [Bricolage Grotesque](https://github.com/ateliertriay/bricolage) ([license](licenses/BricolageGrotesque-OFL.txt))
 
