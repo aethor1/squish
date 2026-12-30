@@ -186,7 +186,11 @@ fun SquishApp(store: DayStore) {
     LifecycleResumeEffect(Unit) {
         refreshToday()
         photoVersion++
-        onPauseOrDispose { }
+        val dates = scope.launch {
+            Photos.fillInDates(context)
+            photoVersion++
+        }
+        onPauseOrDispose { dates.cancel() }
     }
     LaunchedEffect(Unit) {
         while (true) {

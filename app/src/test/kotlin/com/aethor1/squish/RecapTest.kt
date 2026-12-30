@@ -77,4 +77,12 @@ class RecapTest {
         assertTrue("graduated" in prompt)
         assertTrue(prompt.length < 7000)
     }
+
+    @Test
+    fun photoDatesWithoutATimeZoneAreLocal() {
+        val zone = ZoneId.of("America/New_York")
+        val taken = readExifTime("2026:12:30 01:30:00", zone)!!
+        assertTrue(taken in photoHours(LocalDate.of(2026, 12, 29), zone))
+        listOf(null, "", "0000:00:00 00:00:00", "    :  :     :  :  ").forEach { assertNull(readExifTime(it, zone)) }
+    }
 }

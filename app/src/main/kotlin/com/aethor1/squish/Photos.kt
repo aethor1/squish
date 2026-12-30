@@ -16,9 +16,15 @@ import android.util.LruCache
 import java.io.File
 import java.io.IOException
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.format.DateTimeParseException
+import java.util.Locale
 import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 
 data class DayPhoto(val uri: Uri, val attached: File? = null)
@@ -30,7 +36,18 @@ fun photoHours(date: LocalDate, zone: ZoneId): LongRange {
     return edge(date) until edge(date.plusDays(1))
 }
 
+private val exifTime = DateTimeFormatter.ofPattern("yyyy:MM:dd HH:mm:ss", Locale.ROOT)
+
+fun readExifTime(text: String?, zone: ZoneId): Long? = try {
+    text?.let { LocalDateTime.parse(it.trim(), exifTime).atZone(zone).toInstant().toEpochMilli() }
+} catch (error: DateTimeParseException) {
+    null
+}
+
 object Photos {
+    private const val NO_DATE = -1L
+    private val undated = ConcurrentHashMap<Long, Long>()
+
     private const val SAVED_SIZE = 2048
     private val cache = object : LruCache<String, Bitmap>(48 * 1024 * 1024) {
         override fun sizeOf(key: String, value: Bitmap) = value.byteCount
@@ -66,23 +83,51 @@ object Photos {
         val images = MediaStore.Images.Media.EXTERNAL_CONTENT_URI
         val bucket = MediaStore.Images.Media.BUCKET_DISPLAY_NAME
         val moment = MediaStore.Images.Media.DATE_TAKEN
+        val filledIn = undated.filterValues { it in hours }
         return try {
             context.contentResolver.query(
                 images,
-                arrayOf(MediaStore.Images.Media._ID, bucket),
+                arrayOf(MediaStore.Images.Media._ID, bucket, moment),
                 "$moment >= ? AND $moment <= ?",
                 arrayOf(hours.first.toString(), hours.last.toString()),
-                "$moment ASC",
+                null,
             )?.use { rows ->
-                buildList {
+                buildMap {
                     while (rows.moveToNext()) {
-                        if (rows.getString(1).equals("Screenshots", ignoreCase = true)) continue
-                        add(DayPhoto(ContentUris.withAppendedId(images, rows.getLong(0))))
+                        if (!rows.getString(1).equals("Screenshots", ignoreCase = true)) put(rows.getLong(0), rows.getLong(2))
                     }
                 }
-            }.orEmpty()
+            }.orEmpty().plus(filledIn).entries.sortedBy { it.value }.map { DayPhoto(ContentUris.withAppendedId(images, it.key)) }
         } catch (error: SecurityException) {
             emptyList()
+        }
+    }
+
+    suspend fun fillInDates(context: Context) = withContext(Dispatchers.IO) {
+        if (access(context) == PhotoAccess.None) return@withContext
+        val images = MediaStore.Images.Media.EXTERNAL_CONTENT_URI
+        val ids = try {
+            context.contentResolver.query(
+                images,
+                arrayOf(MediaStore.Images.Media._ID),
+                "${MediaStore.Images.Media.DATE_TAKEN} IS NULL",
+                null,
+                null,
+            )?.use { rows -> buildList { while (rows.moveToNext()) add(rows.getLong(0)) } }.orEmpty()
+        } catch (error: SecurityException) {
+            return@withContext
+        }
+        undated.keys.retainAll(ids.toSet())
+        for (id in ids) {
+            ensureActive()
+            if (undated.containsKey(id)) continue
+            undated[id] = try {
+                val stream = context.contentResolver.openInputStream(ContentUris.withAppendedId(images, id))
+                val text = stream?.use { ExifInterface(it).getAttribute(ExifInterface.TAG_DATETIME_ORIGINAL) }
+                readExifTime(text, ZoneId.systemDefault()) ?: NO_DATE
+            } catch (error: Exception) {
+                NO_DATE
+            }
         }
     }
 
