@@ -50,6 +50,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -99,7 +100,7 @@ private fun cut(weight: Int) =
 
 val Bricolage = FontFamily(cut(500), cut(700), cut(800))
 
-private val longDate = DateTimeFormatter.ofPattern("EEEE, MMMM d", Locale.ENGLISH)
+val longDate = DateTimeFormatter.ofPattern("EEEE, MMMM d", Locale.ENGLISH)
 
 fun describe(date: LocalDate, day: Day?): String {
     val mood = day?.let { Mood.entries[it.mood].word } ?: "Not colored yet"
@@ -161,6 +162,15 @@ fun SquishApp(store: DayStore) {
     var menu by rememberSaveable { mutableStateOf(false) }
     var shownUntil by remember { mutableStateOf<LocalDate?>(null) }
     var playing by remember { mutableStateOf<Job?>(null) }
+    var album by rememberSaveable { mutableStateOf(false) }
+    var photoVersion by remember { mutableIntStateOf(0) }
+    var photosOf by remember { mutableStateOf(0L) }
+    val photos by produceState(emptyList<DayPhoto>(), selectedDay, photoVersion) {
+        if (value.isNotEmpty() && photosOf != selectedDay) value = emptyList()
+        delay(90)
+        value = Photos.on(context, selected)
+        photosOf = selectedDay
+    }
 
     fun refreshToday() {
         val now = squishDay(LocalDateTime.now())
@@ -171,6 +181,7 @@ fun SquishApp(store: DayStore) {
     }
     LifecycleResumeEffect(Unit) {
         refreshToday()
+        photoVersion++
         onPauseOrDispose { }
     }
     LaunchedEffect(Unit) {
@@ -246,6 +257,7 @@ fun SquishApp(store: DayStore) {
                 canGoBack = selected.year > FIRST_DAY.year,
                 canGoForward = selected.year < today.year,
                 onYear = { year -> select(if (year == today.year) today else LocalDate.of(year, 12, 31)) },
+                onToday = if (selected != today) ({ select(today) }) else null,
                 onMenu = { menu = true },
             )
         }
@@ -275,7 +287,7 @@ fun SquishApp(store: DayStore) {
                         maxLines = 1,
                     )
                 }
-                if (selected != today) TextButton({ select(today) }) { Text("Today") }
+                if (shownUntil == null) PhotoTile(photos, skin, { album = true })
             }
             MoodTile(
                 mood = day?.mood,
@@ -387,18 +399,20 @@ fun SquishApp(store: DayStore) {
                 onClose = { menu = false },
             )
         }
+        if (album) PhotoSheet(selected, photos, skin, { photoVersion++ }, { album = false })
         problem?.let { Notice(it, store::dismissProblem) }
     }
 }
 
 @Composable
-private fun Header(year: Int, canGoBack: Boolean, canGoForward: Boolean, onYear: (Int) -> Unit, onMenu: () -> Unit) {
+private fun Header(year: Int, canGoBack: Boolean, canGoForward: Boolean, onYear: (Int) -> Unit, onToday: (() -> Unit)?, onMenu: () -> Unit) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text("$year", style = MaterialTheme.typography.headlineLarge, color = MaterialTheme.colorScheme.onSurface)
         Spacer(Modifier.width(6.dp))
         Arrow("Year before", -1f, canGoBack) { onYear(year - 1) }
         Arrow("Year after", 1f, canGoForward) { onYear(year + 1) }
         Spacer(Modifier.weight(1f))
+        if (onToday != null) TextButton(onToday) { Text("Today") }
         val color = MaterialTheme.colorScheme.onSurface
         IconButton(onMenu, Modifier.semantics { contentDescription = "Menu" }) {
             Canvas(Modifier.size(24.dp)) {
