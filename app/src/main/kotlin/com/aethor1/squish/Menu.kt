@@ -36,6 +36,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import java.io.IOException
 import java.time.LocalDate
 import java.time.LocalTime
@@ -61,6 +62,7 @@ fun Menu(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val current by store.days.collectAsStateWithLifecycle()
     var reminder by remember { mutableStateOf(Reminder.time(context).takeIf { Reminder.canNotify(context) }) }
     var notice by remember { mutableStateOf<String?>(null) }
     var loaded by remember { mutableStateOf<Map<LocalDate, Day>?>(null) }
@@ -171,7 +173,7 @@ fun Menu(
     }
 
     loaded?.let { days ->
-        val clashes = days.count { (date, day) -> store.days.value[date].let { it != null && it != day } }
+        val clashes = days.count { (date, day) -> current[date].let { it != null && it != day } }
         val count = if (days.size == 1) "1 day" else "${days.size} days"
         AlertDialog(
             onDismissRequest = { loaded = null },
