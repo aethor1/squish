@@ -57,6 +57,7 @@ fun Menu(
     year: Int,
     today: LocalDate,
     onPlay: () -> Unit,
+    onRecap: () -> Unit,
     onLoaded: () -> Unit,
     onClose: () -> Unit,
 ) {
@@ -81,7 +82,7 @@ fun Menu(
                 try {
                     val out = context.contentResolver.openOutputStream(uri, "wt") ?: throw IOException()
                     out.use { it.write(encodeDays(store.days.value).encodeToByteArray()) }
-                    "Backup saved. It includes your notes, so keep it somewhere private."
+                    "Backup saved. It includes your notes but not photos, so keep it somewhere private."
                 } catch (error: Exception) {
                     "The backup didn't save. Try a different folder."
                 }
@@ -119,6 +120,10 @@ fun Menu(
 
     ModalBottomSheet(onClose, sheetState = rememberModalBottomSheetState(true), containerColor = Color(skin.mat)) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 20.dp)) {
+            Item("See your $year recap") {
+                onClose()
+                onRecap()
+            }
             Item("Play $year") {
                 onClose()
                 onPlay()

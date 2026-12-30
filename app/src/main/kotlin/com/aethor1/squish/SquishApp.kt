@@ -102,6 +102,9 @@ val Bricolage = FontFamily(cut(500), cut(700), cut(800))
 
 val longDate = DateTimeFormatter.ofPattern("EEEE, MMMM d", Locale.ENGLISH)
 
+fun recapSeason(today: LocalDate, year: Int) =
+    (today.monthValue == 12 && today.dayOfMonth >= 20 && year == today.year) || (today.monthValue == 1 && year == today.year - 1)
+
 fun describe(date: LocalDate, day: Day?): String {
     val mood = day?.let { Mood.entries[it.mood].word } ?: "Not colored yet"
     val note = day?.note?.takeIf { it.isNotBlank() }?.let { " $it" } ?: ""
@@ -163,6 +166,7 @@ fun SquishApp(store: DayStore) {
     var shownUntil by remember { mutableStateOf<LocalDate?>(null) }
     var playing by remember { mutableStateOf<Job?>(null) }
     var album by rememberSaveable { mutableStateOf(false) }
+    var recapYear by rememberSaveable { mutableStateOf<Int?>(null) }
     var photoVersion by remember { mutableIntStateOf(0) }
     var photosOf by remember { mutableStateOf(0L) }
     val photos by produceState(emptyList<DayPhoto>(), selectedDay, photoVersion) {
@@ -233,6 +237,12 @@ fun SquishApp(store: DayStore) {
         }
     }
 
+    fun openRecap(year: Int) {
+        stopPlaying()
+        focus.clearFocus()
+        if (Recap.of(year, store.days.value) == null) hint = "Color $RECAP_NEEDS days first" else recapYear = year
+    }
+
     BackHandler(shownUntil != null) { stopPlaying() }
 
     SquishTheme(skin) {
@@ -258,6 +268,7 @@ fun SquishApp(store: DayStore) {
                 canGoForward = selected.year < today.year,
                 onYear = { year -> select(if (year == today.year) today else LocalDate.of(year, 12, 31)) },
                 onToday = if (selected != today) ({ select(today) }) else null,
+                onRecap = if (recapSeason(today, selected.year)) ({ openRecap(selected.year) }) else null,
                 onMenu = { menu = true },
             )
         }
@@ -391,6 +402,7 @@ fun SquishApp(store: DayStore) {
                 year = selected.year,
                 today = today,
                 onPlay = ::play,
+                onRecap = { openRecap(selected.year) },
                 onLoaded = {
                     undoable = null
                     noteVersion++
@@ -400,19 +412,27 @@ fun SquishApp(store: DayStore) {
             )
         }
         if (album) PhotoSheet(selected, photos, skin, { photoVersion++ }, { album = false })
+        recapYear?.let { year ->
+            val recap = remember(year, days) { Recap.of(year, days) }
+            if (recap == null) recapYear = null else RecapScreen(recap, calm, skin) { recapYear = null }
+        }
         problem?.let { Notice(it, store::dismissProblem) }
     }
 }
 
 @Composable
-private fun Header(year: Int, canGoBack: Boolean, canGoForward: Boolean, onYear: (Int) -> Unit, onToday: (() -> Unit)?, onMenu: () -> Unit) {
+private fun Header(year: Int, canGoBack: Boolean, canGoForward: Boolean, onYear: (Int) -> Unit, onToday: (() -> Unit)?, onRecap: (() -> Unit)?, onMenu: () -> Unit) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text("$year", style = MaterialTheme.typography.headlineLarge, color = MaterialTheme.colorScheme.onSurface)
         Spacer(Modifier.width(6.dp))
         Arrow("Year before", -1f, canGoBack) { onYear(year - 1) }
         Arrow("Year after", 1f, canGoForward) { onYear(year + 1) }
         Spacer(Modifier.weight(1f))
-        if (onToday != null) TextButton(onToday) { Text("Today") }
+        if (onToday != null) {
+            TextButton(onToday) { Text("Today") }
+        } else if (onRecap != null) {
+            TextButton(onRecap) { Text("Recap") }
+        }
         val color = MaterialTheme.colorScheme.onSurface
         IconButton(onMenu, Modifier.semantics { contentDescription = "Menu" }) {
             Canvas(Modifier.size(24.dp)) {
