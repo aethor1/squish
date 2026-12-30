@@ -24,7 +24,7 @@ let drift = 4
 for (let month = 0; month < 12; month++) {
   for (let day = 1; day <= length(month); day++) {
     drift += (random() - 0.5) * 2.4 + (3.9 - drift) * 0.16
-    if (slot(month, day) < now) moods[slot(month, day)] = Math.max(0, Math.min(6, Math.round(drift)))
+    if (slot(month, day) !== now) moods[slot(month, day)] = Math.max(0, Math.min(6, Math.round(drift)))
   }
 }
 
