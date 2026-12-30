@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="mat">#262A54</color>
+    <style name="Theme.Squish" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/mat</item>
+    </style>
+</resources>
