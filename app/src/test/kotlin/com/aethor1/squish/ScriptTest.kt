@@ -1,0 +1,51 @@
+package com.aethor1.squish
+
+import java.time.LocalDate
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class ScriptTest {
+    private val start = LocalDate.of(2026, 1, 1)
+    private fun year(vararg days: Day) = days.withIndex().associate { (i, day) -> start.plusDays(i.toLong()) to day }
+    private fun scenes(days: Map<LocalDate, Day>, photos: Set<LocalDate> = emptySet()) = script(Recap.of(2026, days)!!, photos)
+
+    @Test
+    fun aYearWithoutNotesStillTellsAStory() {
+        val scenes = scenes(year(*Array(7) { Day(3) }))
+        assertEquals(Show.Board, scenes.first().show)
+        assertEquals(Show.Ending, scenes.last().show)
+        assertTrue(scenes.all { it.note == null && it.title.isNotBlank() })
+    }
+
+    @Test
+    fun itUsesTheirOwnWordsOnce() {
+        val days = year(
+            Day(5, "Snow on the roof"), Day(0, "We broke up"), Day(0), Day(1), Day(0), Day(1), Day(1), Day(1), Day(2),
+            Day(5), Day(5), Day(6), Day(5), Day(5), Day(6, "Beach with Maya"), Day(5), Day(3, "Made soup"),
+        )
+        val scenes = scenes(days)
+        val quoted = scenes.mapNotNull { it.note }
+        assertEquals(quoted.toSet().size, quoted.size)
+        assertTrue(scenes.any { it.title == "Then came January 2." })
+        assertTrue(scenes.any { it.show == Show.OneDay && it.from == start.plusDays(14) })
+        assertTrue("Beach with Maya" in letter(Recap.of(2026, days)!!))
+    }
+
+    @Test
+    fun hardYearsGetGentleWords() {
+        val recap = Recap.of(2026, year(*Array(20) { Day(it % 2) }))!!
+        val words = script(recap, emptySet()).joinToString { it.title + it.lines.joinToString() } + letter(recap)
+        listOf("unstoppable", "My cheeks hurt", "how good you looked", "more times for this").forEach { assertFalse(it, it in words) }
+        assertTrue("I'm proud of you" in words)
+    }
+
+    @Test
+    fun wordOfTheYearSkipsTinyWords() {
+        val days = year(Day(4, "Really good practice"), Day(4, "really good PRACTICE again"), Day(4, "practice, practice"), Day(4, "Maya"))
+        assertEquals("practice" to 3, wordOfTheYear(days))
+        assertNull(wordOfTheYear(year(Day(4, "one"), Day(4, "two"))))
+    }
+}

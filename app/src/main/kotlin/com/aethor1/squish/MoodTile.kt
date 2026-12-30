@@ -3,11 +3,7 @@ package com.aethor1.squish
 import android.view.HapticFeedbackConstants
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -16,6 +12,7 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -78,15 +75,16 @@ fun MoodTile(
     val face = if (live != null) Color(skin.face(live)) else settledFace
     val side = if (live != null) Color(skin.side(live)) else settledSide
     val asleep = mood == null && live == null
-    val breath = if (asleep && !calm) {
-        rememberInfiniteTransition(label = "breath").animateFloat(
-            0f,
-            0.13f,
-            infiniteRepeatable(tween(1700), RepeatMode.Reverse),
-            label = "breath",
-        ).value
-    } else {
-        0f
+    val breath = remember { Animatable(0f) }
+    LaunchedEffect(asleep, label) {
+        if (asleep && !calm) {
+            repeat(4) {
+                breath.animateTo(0.13f, tween(1500))
+                breath.animateTo(0f, tween(1500))
+            }
+        } else {
+            breath.snapTo(0f)
+        }
     }
 
     Canvas(
@@ -153,7 +151,7 @@ fun MoodTile(
             },
     ) {
         val strip = 24.dp.toPx()
-        jelly(size.width, size.height - strip, press.value + breath, finger, face, side, live ?: settledMood, asleep, if (asleep) Color(skin.quiet) else Color(INK))
+        jelly(size.width, size.height - strip, press.value + breath.value, finger, face, side, live ?: settledMood, asleep, if (asleep) Color(skin.quiet) else Color(INK))
         drawIntoCanvas { canvas ->
             val step = size.width / 7f
             val chosen = live?.roundToInt() ?: mood
@@ -168,9 +166,9 @@ fun MoodTile(
 }
 
 @Composable
-fun Face(mood: Float, squash: Float, skin: Skin, modifier: Modifier = Modifier) {
+fun Face(color: Float?, mood: Float, squash: () -> Float, skin: Skin, modifier: Modifier = Modifier) {
     Canvas(modifier) {
-        jelly(size.width, size.height, squash, 0.5f, Color(skin.face(mood)), Color(skin.side(mood)), mood, false, Color(INK))
+        jelly(size.width, size.height, squash(), 0.5f, Color(skin.face(color)), Color(skin.side(color)), mood, false, Color(INK))
     }
 }
 

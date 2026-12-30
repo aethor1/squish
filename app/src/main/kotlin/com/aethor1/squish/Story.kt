@@ -16,12 +16,9 @@ private const val NOTES_IN_PROMPT = 5000
 
 val monthDay: DateTimeFormatter = DateTimeFormatter.ofPattern("MMMM d", Locale.ENGLISH)
 
-sealed interface Story {
-    data object Writing : Story
-    data object NeedsDownload : Story
-    data object Downloading : Story
-    data class Written(val text: String, val byAi: Boolean) : Story
-}
+enum class Step { Done, Writing, NeedsDownload, Downloading }
+
+data class Story(val text: String, val byAi: Boolean = false, val step: Step = Step.Done)
 
 fun plainStory(recap: Recap): String = buildList {
     add("You colored ${recap.days.size} days of ${recap.year}, and ${recap.topMoodDays} of them were ${Mood.entries[recap.topMood].word}.")
@@ -40,10 +37,11 @@ fun storyPrompt(recap: Recap): String {
         room > 0
     }.sortedBy { it.key }
     return buildString {
-        appendLine("Write the last page of someone's mood diary for ${recap.year}, speaking to them as \"you\".")
-        appendLine("Write exactly 3 short, warm, plain sentences. Mention two or three specific moments from their notes.")
-        appendLine("Use only the facts and notes below. Do not invent anything, give advice, or guess at their health.")
-        appendLine("No emojis, headings or lists.")
+        appendLine("You are Squish, a small soft tile with a face. Someone told you how each day of ${recap.year} felt, and you care about them a lot.")
+        appendLine("Write them a short, heartfelt letter about their year. Speak to them as \"you\". Sound like a close friend: warm, a little funny, never cheesy.")
+        appendLine("Write 3 short paragraphs of 2 sentences each. Mention three specific moments from their notes, in the order they happened.")
+        appendLine("Be gentle about hard days. Use only the facts and notes below. Do not invent anything, give advice, or guess at their health.")
+        appendLine("Start with \"Dear you,\" and end with \"Love,\" and \"Squish\" on the last lines. No emojis, headings or lists.")
         appendLine()
         appendLine("Facts: ${plainStory(recap)}")
         appendLine("Notes:")
@@ -55,17 +53,17 @@ fun storyPrompt(recap: Recap): String {
 
 object StoryWriter {
     suspend fun write(recap: Recap): Story {
-        val plain = Story.Written(plainStory(recap), false)
+        val plain = Story(letter(recap))
         if (recap.days.values.none { it.note.isNotBlank() }) return plain
         return withModel { model ->
             when (model.checkStatus()) {
                 FeatureStatus.AVAILABLE -> {
                     val reply = withTimeoutOrNull(60_000) { model.generateContent(storyPrompt(recap)) }
                     val text = reply?.candidates?.firstOrNull()?.text?.trim().orEmpty()
-                    if (text.isEmpty()) plain else Story.Written(text.take(600), true)
+                    if (text.length < 80) plain else Story(text.take(1600), byAi = true)
                 }
-                FeatureStatus.DOWNLOADABLE -> Story.NeedsDownload
-                FeatureStatus.DOWNLOADING -> Story.Downloading
+                FeatureStatus.DOWNLOADABLE -> plain.copy(step = Step.NeedsDownload)
+                FeatureStatus.DOWNLOADING -> plain.copy(step = Step.Downloading)
                 else -> plain
             }
         } ?: plain
@@ -75,7 +73,7 @@ object StoryWriter {
         val end = withModel { model ->
             model.download().first { it is DownloadStatus.DownloadCompleted || it is DownloadStatus.DownloadFailed }
         }
-        return if (end is DownloadStatus.DownloadCompleted) write(recap) else Story.Written(plainStory(recap), false)
+        return if (end is DownloadStatus.DownloadCompleted) write(recap) else Story(letter(recap))
     }
 
     private suspend fun <T> withModel(work: suspend (GenerativeModel) -> T): T? = try {
@@ -93,8 +91,8 @@ object StoryWriter {
 }
 
 suspend fun bestPhotos(context: android.content.Context, recap: Recap): List<Pair<LocalDate, DayPhoto>> = buildList {
-    for (date in recap.bestDays.take(60)) {
+    for (date in recap.bestDays) {
         Photos.on(context, date).firstOrNull()?.let { add(date to it) }
-        if (size == 4) break
+        if (size == 12) break
     }
 }.sortedBy { it.first }

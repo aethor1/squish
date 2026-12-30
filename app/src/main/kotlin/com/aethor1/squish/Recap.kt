@@ -18,6 +18,7 @@ class Recap(
     val months: List<Float?>,
     val bestMonth: Month?,
     val toughMonth: Month?,
+    val weekdays: List<Float?>,
     val bestWeekday: DayOfWeek?,
     val comeback: Stretch?,
     val bestDays: List<LocalDate>,
@@ -50,6 +51,7 @@ class Recap(
                 months = months,
                 bestMonth = ranked.lastOrNull()?.takeIf { ranked.size > 1 }?.let { Month.of(it.index + 1) },
                 toughMonth = ranked.firstOrNull()?.takeIf { ranked.size > 1 }?.let { Month.of(it.index + 1) },
+                weekdays = DayOfWeek.entries.map { weekdays[it]?.average()?.toFloat() },
                 bestWeekday = weekdays.takeIf { it.size > 1 }?.maxByOrNull { it.value.average() }?.key,
                 comeback = comeback(days),
                 bestDays = days.entries
