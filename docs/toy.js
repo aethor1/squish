@@ -134,13 +134,13 @@ function drawTile() {
   const top = height * (0.03 + 0.26 * squash)
   const bottom = height - depth * (1 - 0.35 * squash)
   const dent = height * 0.13 * squash
-  const bulge = width * 0.016 * squash
 
   const shape = shift => {
     const t = top + shift
     const b = bottom + shift
     const r = Math.min(height * 0.36, (b - t) * 0.48)
-    const x = Math.max(left + r * 1.4, Math.min(right - r * 1.4, left + (right - left) * thumb))
+    const x = Math.max(left + r * 2.6, Math.min(right - r * 2.6, left + (right - left) * thumb))
+    const bulge = Math.min(width * 0.016 * squash, (b - t - r * 2) * 0.4)
     pen.beginPath()
     pen.moveTo(left + r, t)
     pen.bezierCurveTo((left + r + x) / 2, t, (left + r + x) / 2, t + dent, x, t + dent)

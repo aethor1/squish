@@ -191,8 +191,8 @@ private fun DrawScope.jelly(
         val t = top + shift
         val b = bottom + shift
         val r = radius.coerceAtMost((b - t) * 0.48f)
-        val x = (left + (right - left) * finger).coerceIn(left + r * 1.4f, right - r * 1.4f)
-        val bulge = width * 0.016f * press
+        val x = (left + (right - left) * finger).coerceIn(left + r * 2.6f, right - r * 2.6f)
+        val bulge = (width * 0.016f * press).coerceAtMost((b - t - r * 2) * 0.4f)
         moveTo(left + r, t)
         cubicTo((left + r + x) / 2, t, (left + r + x) / 2, t + dent, x, t + dent)
         cubicTo((right - r + x) / 2, t + dent, (right - r + x) / 2, t, right - r, t)
