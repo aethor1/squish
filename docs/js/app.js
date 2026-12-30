@@ -272,7 +272,11 @@ async function play() {
 async function sharePicture(options, name) {
   const blob = await picture({ skin: skin(), moodOf: day => days[day]?.mood ?? null, ...options })
   const file = new File([blob], name, { type: "image/png" })
-  if (navigator.canShare?.({ files: [file] })) return navigator.share({ files: [file] }).catch(() => {})
+  try {
+    if (navigator.canShare?.({ files: [file] })) return await navigator.share({ files: [file] })
+  } catch (error) {
+    if (error.name === "AbortError") return
+  }
   download(blob, name)
 }
 
@@ -295,7 +299,6 @@ async function fill() {
   days = sample.days
   save()
   try {
-    await clearPhotos()
     for (const { day, name } of sample.photos) await savePhoto(day, await (await fetch(`sample/${name}.svg`)).blob())
   } catch (error) {
     console.warn("Sample photos didn't load", error)

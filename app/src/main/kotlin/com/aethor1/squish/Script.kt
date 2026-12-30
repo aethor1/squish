@@ -135,13 +135,14 @@ fun script(recap: Recap, photographed: Set<LocalDate>): List<Scene> = buildList 
         )
     }
 
-    val worst = recap.weekdays.withIndex().filter { it.value != null }.minByOrNull { it.value!! }?.let { DayOfWeek.of(it.index + 1) }
-    val gap = recap.weekdays.filterNotNull().let { if (it.isEmpty()) 0f else it.max() - it.min() }
-    if (recap.bestWeekday != null && worst != null && gap >= 0.6f) {
+    val ranked = DayOfWeek.entries.mapNotNull { day -> recap.weekdays[day.ordinal]?.let { day to it } }
+    val best = ranked.maxByOrNull { it.second }
+    val worst = ranked.minByOrNull { it.second }
+    if (best != null && worst != null && best.second >= GOOD && best.second - worst.second >= 0.6f) {
         add(
             Scene(
-                Show.Weekdays, 5, 5, "Can we talk about you and ${name(recap.bestWeekday)}?",
-                listOf("You light up. Every other day is competing for second.", "${name(worst)} came last. We don't have to discuss it."),
+                Show.Weekdays, 5, 5, "Can we talk about you and ${name(best.first)}?",
+                listOf("You light up. Every other day is competing for second.", "${name(worst.first)} came last. We don't have to discuss it."),
             ),
         )
     }
@@ -196,7 +197,7 @@ fun letter(recap: Recap): String = buildList {
     dayToKeep(recap, emptySet())?.takeIf { it in said }?.let {
         add("When next year gets loud, come back to ${it.format(monthDay)}. ${quote(it)} You get to keep that forever.")
     }
-    recap.bestMonth?.let { add("And remember ${it.getDisplayName(TextStyle.FULL, Locale.ENGLISH)}. You were so light in ${it.getDisplayName(TextStyle.FULL, Locale.ENGLISH)}.") }
+    recap.lightMonth?.let { add("And remember ${it.getDisplayName(TextStyle.FULL, Locale.ENGLISH)}. You were so light in ${it.getDisplayName(TextStyle.FULL, Locale.ENGLISH)}.") }
     add("There's a blank tile waiting for tomorrow. I can't wait to see what color it is.")
     add("Love,\nSquish")
 }.joinToString("\n\n")

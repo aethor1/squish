@@ -121,7 +121,11 @@ fun PhotoSheet(date: LocalDate, photos: List<DayPhoto>, skin: Skin, onChanged: (
     var removing by remember { mutableStateOf(false) }
     val automatic = remember { Photos.automatic(context) }
     val attached = photos.filter { it.attached != null }
-    val waiting by produceState<List<DayPhoto>?>(null, date, photos, access) { value = Photos.waiting(context, date) }
+    val waiting by produceState<List<DayPhoto>?>(null, date, photos, access) {
+        value = Photos.waiting(context, date)
+        Photos.fillInDates(context)
+        value = Photos.waiting(context, date)
+    }
 
     fun attach(find: suspend () -> List<Uri>) {
         scope.launch {

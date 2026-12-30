@@ -138,10 +138,10 @@ export async function openStory(recap, { skin, calm, share }) {
     const { pen, width, height } = fit($("host"))
     const plain = scenes[at].color === null
     jelly(pen, width, height, { press: host.press, color: plain ? recap.topMood : null, mood: host.mood, skin: plain ? skin : dayskin })
-    if (art) {
+    if (art && art.grown !== 1) {
       const canvas = fit(art.canvas)
-      const grown = calm ? 1 : Math.min(1, (now - born) / 1500)
-      art.paint(canvas.pen, canvas.width, canvas.height, grown)
+      art.grown = calm ? 1 : Math.min(1, (now - born) / 1500)
+      art.paint(canvas.pen, canvas.width, canvas.height, art.grown)
     }
     requestAnimationFrame(frame)
   }
@@ -153,6 +153,7 @@ export async function openStory(recap, { skin, calm, share }) {
   on($("story-next"), "click", () => go(1))
   on($("scene"), "click", event => go(event.clientX < innerWidth * 0.3 ? -1 : 1))
   on($("host"), "click", () => go(1))
+  on(window, "resize", () => { if (art) art.grown = 0 })
   on(dialog, "keydown", event => {
     if (event.key === "ArrowRight") go(1)
     if (event.key === "ArrowLeft") go(-1)

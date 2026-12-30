@@ -16,9 +16,11 @@ import android.util.LruCache
 import androidx.core.content.edit
 import java.io.File
 import java.io.IOException
+import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
+import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.time.format.DateTimeParseException
 import java.util.Locale
@@ -32,22 +34,25 @@ data class DayPhoto(val uri: Uri, val attached: File? = null)
 
 enum class PhotoAccess { None, Some, All }
 
-fun photoHours(date: LocalDate, zone: ZoneId): LongRange {
-    fun edge(day: LocalDate) = day.atTime(DAY_ENDS_AT_HOUR, 0).atZone(zone).toInstant().toEpochMilli()
-    return edge(date) until edge(date.plusDays(1))
+fun photoHours(date: LocalDate): LongRange {
+    fun edge(day: LocalDate, offset: Int) = day.atTime(DAY_ENDS_AT_HOUR, 0).toInstant(ZoneOffset.ofHours(offset)).toEpochMilli()
+    return edge(date, 14) until edge(date.plusDays(1), -12)
 }
 
 private val exifTime = DateTimeFormatter.ofPattern("yyyy:MM:dd HH:mm:ss", Locale.ROOT)
 
-fun readExifTime(text: String?, zone: ZoneId): Long? = try {
-    text?.let { LocalDateTime.parse(it.trim(), exifTime).atZone(zone).toInstant().toEpochMilli() }
+fun readExifTime(text: String?): LocalDateTime? = try {
+    text?.let { LocalDateTime.parse(it.trim(), exifTime) }
 } catch (error: DateTimeParseException) {
     null
 }
 
 object Photos {
-    private const val NO_DATE = -1L
-    private val undated = ConcurrentHashMap<Long, Long>()
+    private val NO_DATE = LocalDateTime.MIN
+    private val written = ConcurrentHashMap<Long, LocalDateTime>()
+
+    @Volatile
+    private var undated = emptySet<Long>()
 
     private const val SAVED_SIZE = 2048
     private const val AUTOMATIC = "attach_automatically"
@@ -98,12 +103,21 @@ object Photos {
         return if (local) "phone-${uri.lastPathSegment}" else UUID.nameUUIDFromBytes("$uri".encodeToByteArray()).toString()
     }
 
+    private fun writtenTime(context: Context, id: Long): LocalDateTime? = written.getOrPut(id) {
+        try {
+            val stream = context.contentResolver.openInputStream(ContentUris.withAppendedId(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, id))
+            readExifTime(stream?.use { ExifInterface(it).getAttribute(ExifInterface.TAG_DATETIME_ORIGINAL) }) ?: NO_DATE
+        } catch (error: Exception) {
+            NO_DATE
+        }
+    }.takeIf { it != NO_DATE }
+
     private fun taken(context: Context, date: LocalDate): List<DayPhoto> {
-        val hours = photoHours(date, ZoneId.systemDefault())
+        val hours = photoHours(date)
         val images = MediaStore.Images.Media.EXTERNAL_CONTENT_URI
         val bucket = MediaStore.Images.Media.BUCKET_DISPLAY_NAME
         val moment = MediaStore.Images.Media.DATE_TAKEN
-        val filledIn = undated.filterValues { it in hours }
+        val filledIn = written.filter { (id, time) -> id in undated && time != NO_DATE }
         return try {
             context.contentResolver.query(
                 images,
@@ -114,10 +128,15 @@ object Photos {
             )?.use { rows ->
                 buildMap {
                     while (rows.moveToNext()) {
-                        if (!rows.getString(1).equals("Screenshots", ignoreCase = true)) put(rows.getLong(0), rows.getLong(2))
+                        if (rows.getString(1).equals("Screenshots", ignoreCase = true)) continue
+                        val here = LocalDateTime.ofInstant(Instant.ofEpochMilli(rows.getLong(2)), ZoneId.systemDefault())
+                        put(rows.getLong(0), writtenTime(context, rows.getLong(0)) ?: here)
                     }
                 }
-            }.orEmpty().plus(filledIn).entries.sortedBy { it.value }.map { DayPhoto(ContentUris.withAppendedId(images, it.key)) }
+            }.orEmpty().plus(filledIn).entries
+                .filter { squishDay(it.value) == date }
+                .sortedBy { it.value }
+                .map { DayPhoto(ContentUris.withAppendedId(images, it.key)) }
         } catch (error: SecurityException) {
             emptyList()
         }
@@ -137,17 +156,10 @@ object Photos {
         } catch (error: SecurityException) {
             return@withContext
         }
-        undated.keys.retainAll(ids.toSet())
+        undated = ids.toSet()
         for (id in ids) {
             ensureActive()
-            if (undated.containsKey(id)) continue
-            undated[id] = try {
-                val stream = context.contentResolver.openInputStream(ContentUris.withAppendedId(images, id))
-                val text = stream?.use { ExifInterface(it).getAttribute(ExifInterface.TAG_DATETIME_ORIGINAL) }
-                readExifTime(text, ZoneId.systemDefault()) ?: NO_DATE
-            } catch (error: Exception) {
-                NO_DATE
-            }
+            writtenTime(context, id)
         }
     }
 

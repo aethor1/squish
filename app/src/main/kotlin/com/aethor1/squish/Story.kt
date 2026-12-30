@@ -24,7 +24,7 @@ data class Story(val text: String, val byAi: Boolean = false, val step: Step = S
 
 fun plainStory(recap: Recap): String = buildList {
     add("You colored ${recap.days.size} days of ${recap.year}, and ${recap.topMoodDays} of them were ${Mood.entries[recap.topMood].word}.")
-    recap.bestMonth?.let { add("${it.getDisplayName(TextStyle.FULL, Locale.ENGLISH)} was your brightest month.") }
+    recap.lightMonth?.let { add("${it.getDisplayName(TextStyle.FULL, Locale.ENGLISH)} was your brightest month.") }
     recap.streak?.let { add("Your longest good run was ${it.length} days, starting ${it.from.format(monthDay)}.") }
     recap.comeback?.let { add("${it.from.format(monthDay)} started a rough patch, and you found your way back.") }
 }.joinToString(" ")

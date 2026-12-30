@@ -106,6 +106,7 @@ private fun cut(weight: Int) =
 val Bricolage = FontFamily(cut(500), cut(700), cut(800))
 
 val longDate = DateTimeFormatter.ofPattern("EEEE, MMMM d", Locale.ENGLISH)
+private val shortDate = DateTimeFormatter.ofPattern("EEE, MMM d", Locale.ENGLISH)
 
 fun recapSeason(today: LocalDate, year: Int) =
     (today.monthValue == 12 && today.dayOfMonth >= 20 && year == today.year) || (today.monthValue == 1 && year == today.year - 1)
@@ -190,13 +191,16 @@ fun SquishApp(store: DayStore) {
             today = now
         }
     }
-    LifecycleResumeEffect(Unit) {
-        refreshToday()
+    fun refreshPhotos() = scope.launch {
         photoVersion++
-        val dates = scope.launch {
+        if (Photos.automatic(context)) {
             Photos.fillInDates(context)
             photoVersion++
         }
+    }
+    LifecycleResumeEffect(Unit) {
+        refreshToday()
+        val dates = refreshPhotos()
         onPauseOrDispose { dates.cancel() }
     }
     LaunchedEffect(Unit) {
@@ -303,11 +307,13 @@ fun SquishApp(store: DayStore) {
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                     )
+                    var tight by remember(shown) { mutableStateOf(false) }
                     Text(
-                        shown.format(longDate),
+                        shown.format(if (tight) shortDate else longDate),
                         style = MaterialTheme.typography.bodyMedium,
                         color = Color(skin.quiet),
                         maxLines = 1,
+                        onTextLayout = { if (it.hasVisualOverflow) tight = true },
                     )
                 }
                 if (shownUntil == null) PhotoTile(photos, skin, { album = true })
@@ -426,7 +432,7 @@ fun SquishApp(store: DayStore) {
                     noteVersion++
                     splash = Splash(selected)
                 },
-                onPhotos = { photoVersion++ },
+                onPhotos = { refreshPhotos() },
                 onClose = { menu = false },
             )
         }

@@ -1,7 +1,8 @@
 import assert from "node:assert/strict"
+import { readFileSync } from "node:fs"
 import { test } from "node:test"
 import { add, decodeDays, encodeDays, lengthOf, monthName, squishDay, weekdayName, weekdayOf } from "../docs/js/days.js"
-import { letter, makeRecap, script, spread, wordOfTheYear } from "../docs/js/recap.js"
+import { letter, makeRecap, recapLines, script, spread, wordOfTheYear } from "../docs/js/recap.js"
 import { sampleDays } from "../docs/js/sample.js"
 
 const run = (from, ...days) => Object.fromEntries(days.map((day, i) => [add(from, i), typeof day === "number" ? { mood: day, note: "" } : { mood: day[0], note: day[1] }]))
@@ -27,7 +28,18 @@ test("backups round trip and broken ones are refused", () => {
   assert.equal(decodeDays(encodeDays(run("2026-01-01", [3, "a".repeat(900)])))["2026-01-01"].note.length, 280)
 })
 
-test("the recap tells the same story as the app", () => {
+for (const one of JSON.parse(readFileSync(new URL("../app/src/test/resources/recaps.json", import.meta.url)))) {
+  test(`the app and the site agree on ${one.name}`, () => {
+    const dates = [...one.moods].map((_, i) => add(one.from, i * one.every))
+    const recap = makeRecap(2026, Object.fromEntries(dates.map((day, i) => [day, { mood: Number(one.moods[i]), note: one.notes[day] ?? "" }])))
+    const names = { run: "days", undefined: "nothing" }
+    const scenes = script(recap, new Set(one.photos)).map(({ show, color, face, title, lines, note = null, from = null, length = 0 }) =>
+      [names[show] ?? show, color, face, title, lines, note, from, length])
+    assert.deepEqual({ scenes, letter: letter(recap), lines: recapLines(recap) }, { scenes: one.scenes, letter: one.letter, lines: one.lines })
+  })
+}
+
+test("a recap needs a week and quotes each note once", () => {
   assert.equal(makeRecap(2026, run("2026-01-01", 3, 3, 3, 3, 3, 3)), null)
   const days = run("2026-01-01", [5, "Snow on the roof"], [0, "We broke up"], 0, 1, 0, 1, 1, 1, 2, 5, 5, 6, 5, 5, [6, "Beach with Maya"], 5, [3, "Made soup"])
   const recap = makeRecap(2026, days)

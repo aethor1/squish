@@ -26,7 +26,7 @@ function longestStreak(entries) {
 }
 
 function findComeback(entries) {
-  const weeks = entries.slice(6).map((_, i) => entries.slice(i, i + 7))
+  const weeks = entries.slice(6).map((_, i) => entries.slice(i, i + 7)).filter(week => between(week[0][0], week[6][0]) < 10)
   const mean = week => average(week.map(([, { mood }]) => mood))
   const low = pick(weeks, (a, b) => mean(a) < mean(b))
   if (!low || mean(low) > 2.2) return null
@@ -63,6 +63,7 @@ export function makeRecap(year, all) {
     months,
     weekdays,
     bestMonth: ranked.length > 1 ? ranked.at(-1).month : null,
+    lightMonth: ranked.length > 1 && ranked.at(-1).value >= GOOD ? ranked.at(-1).month : null,
     title: comeback ? "The comeback year"
       : streak?.length >= 14 ? "The good streak year"
         : Math.max(...moods) - Math.min(...moods) <= 2 ? "The steady year"
@@ -173,7 +174,7 @@ export function script(recap, photographed = new Set()) {
   const ranked = weekdays.map((value, weekday) => ({ value, weekday })).filter(({ value }) => value !== null)
   const best = pick(ranked, (a, b) => a.value > b.value)
   const worst = pick(ranked, (a, b) => a.value < b.value)
-  if (best && best.value - worst.value >= 0.6) {
+  if (best && best.value >= GOOD && best.value - worst.value >= 0.6) {
     scenes.push({
       show: "weekdays", color: 5, face: 5, title: `Can we talk about you and ${weekdayName(best.weekday)}s?`,
       lines: ["You light up. Every other day is competing for second.", `${weekdayName(worst.weekday)}s came last. We don't have to discuss it.`],
@@ -215,7 +216,7 @@ export function script(recap, photographed = new Set()) {
 }
 
 export function letter(recap) {
-  const { days, comeback, topMood, bestMonth } = recap
+  const { days, comeback, topMood, lightMonth } = recap
   const keep = dayToKeep(recap)
   const note = keep && days[keep].note.trim()
   return [
@@ -225,7 +226,7 @@ export function letter(recap) {
         : topMood <= 3 ? `This was a year of ordinary days, and you showed up for ${recap.entries.length} of them. Most of a life is made of days like that. You took care of yours.`
           : "I hope you know how good you looked this year. Not every day. But so many of them that I lost count, and counting is my whole job.",
     note && `When next year gets loud, come back to ${monthDay(keep)}. \u201C${note}${/[\p{L}\p{N}]$/u.test(note) ? "." : ""}\u201D You get to keep that forever.`,
-    bestMonth && `And remember ${monthName(bestMonth)}. You were so light in ${monthName(bestMonth)}.`,
+    lightMonth && `And remember ${monthName(lightMonth)}. You were so light in ${monthName(lightMonth)}.`,
     "There's a blank tile waiting for tomorrow. I can't wait to see what color it is.",
     "Love,",
     "Squish",

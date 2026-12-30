@@ -119,7 +119,7 @@ fun RecapScreen(recap: Recap, calm: Boolean, skin: Skin, onClose: () -> Unit) {
         scope.launch {
             try {
                 val intent = withContext(Dispatchers.IO) {
-                    sharePicture(context, drawRecap(context, skin, recap, recapLines(recap)), recap.year)
+                    sharePicture(context, drawPicture(context, skin, recap.year, recap.days, recap.title, recapLines(recap)), recap.year)
                 }
                 context.startActivity(intent)
             } catch (error: IOException) {

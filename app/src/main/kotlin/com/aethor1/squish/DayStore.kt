@@ -1,17 +1,21 @@
 package com.aethor1.squish
 
 import android.content.Context
-import android.util.AtomicFile
+import android.content.SharedPreferences
 import androidx.core.content.edit
 import java.io.File
+import java.io.FileOutputStream
+import java.io.IOException
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 import java.time.LocalDate
 import java.util.concurrent.Executors
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
-class DayStore private constructor(private val context: Context) {
-    private val file = AtomicFile(File(context.filesDir, "days.json"))
-    private val drafts = context.getSharedPreferences("drafts", Context.MODE_PRIVATE)
+class DayStore(private val folder: File, private val drafts: SharedPreferences, private val onSaved: () -> Unit) {
+    private val file = File(folder, "days.json")
+    private val part = File(folder, "days.json.part")
     private val writer = Executors.newSingleThreadExecutor()
     private val state = MutableStateFlow<Map<LocalDate, Day>>(emptyMap())
     private val failed = MutableStateFlow<String?>(null)
@@ -20,12 +24,13 @@ class DayStore private constructor(private val context: Context) {
     val problem: StateFlow<String?> = failed
 
     init {
-        if (file.baseFile.exists() || File(file.baseFile.path + ".bak").exists()) {
+        File(folder, "days.json.bak").renameTo(file)
+        if (file.exists()) {
             try {
-                state.value = decodeDays(file.readFully().decodeToString())
+                state.value = decodeDays(file.readText())
             } catch (error: Exception) {
-                val copy = File(context.filesDir, "days-unreadable-${System.currentTimeMillis()}.json")
-                file.baseFile.copyTo(copy)
+                val copy = File(folder, "days-unreadable-${System.currentTimeMillis()}.json")
+                runCatching { file.copyTo(copy) }.onFailure { file.renameTo(copy) }
                 failed.value = "Squish couldn't read your saved days. The old file is kept, and you can load a backup from the menu."
             }
         }
@@ -57,20 +62,16 @@ class DayStore private constructor(private val context: Context) {
         state.value = days
         writer.execute {
             if (state.value != days) return@execute
-            val stream = try {
-                file.startWrite()
-            } catch (error: java.io.IOException) {
-                failed.value = SAVE_FAILED
-                return@execute
-            }
             try {
-                stream.write(encodeDays(days).encodeToByteArray())
-                file.finishWrite(stream)
-            } catch (error: java.io.IOException) {
-                file.failWrite(stream)
+                FileOutputStream(part).use {
+                    it.write(encodeDays(days).encodeToByteArray())
+                    it.fd.sync()
+                }
+                Files.move(part.toPath(), file.toPath(), StandardCopyOption.ATOMIC_MOVE)
+            } catch (error: IOException) {
                 failed.value = SAVE_FAILED
             }
-            YearWidget.refresh(context)
+            onSaved()
         }
     }
 
@@ -81,7 +82,8 @@ class DayStore private constructor(private val context: Context) {
         private var shared: DayStore? = null
 
         fun get(context: Context): DayStore = shared ?: synchronized(this) {
-            shared ?: DayStore(context.applicationContext).also { shared = it }
+            val app = context.applicationContext
+            shared ?: DayStore(app.filesDir, app.getSharedPreferences("drafts", Context.MODE_PRIVATE)) { YearWidget.refresh(app) }.also { shared = it }
         }
     }
 }

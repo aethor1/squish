@@ -5,7 +5,7 @@ import java.time.LocalDate
 import java.time.Month
 
 const val RECAP_NEEDS = 7
-private const val GOOD = 4
+const val GOOD = 4
 
 class Stretch(val from: LocalDate, val to: LocalDate, val length: Int)
 
@@ -17,12 +17,11 @@ class Recap(
     val streak: Stretch?,
     val months: List<Float?>,
     val bestMonth: Month?,
-    val toughMonth: Month?,
     val weekdays: List<Float?>,
-    val bestWeekday: DayOfWeek?,
     val comeback: Stretch?,
     val bestDays: List<LocalDate>,
 ) {
+    val lightMonth: Month? = bestMonth?.takeIf { months[it.value - 1]!! >= GOOD }
     val title: String = when {
         comeback != null -> "The comeback year"
         (streak?.length ?: 0) >= 14 -> "The good streak year"
@@ -50,9 +49,7 @@ class Recap(
                 streak = longestStreak(days),
                 months = months,
                 bestMonth = ranked.lastOrNull()?.takeIf { ranked.size > 1 }?.let { Month.of(it.index + 1) },
-                toughMonth = ranked.firstOrNull()?.takeIf { ranked.size > 1 }?.let { Month.of(it.index + 1) },
                 weekdays = DayOfWeek.entries.map { weekdays[it]?.average()?.toFloat() },
-                bestWeekday = weekdays.takeIf { it.size > 1 }?.maxByOrNull { it.value.average() }?.key,
                 comeback = comeback(days),
                 bestDays = days.entries
                     .filter { it.value.mood >= GOOD }
@@ -79,7 +76,7 @@ class Recap(
         }
 
         private fun comeback(days: Map<LocalDate, Day>): Stretch? {
-            val weeks = days.entries.toList().windowed(7)
+            val weeks = days.entries.toList().windowed(7).filter { it.last().key < it.first().key.plusDays(10) }
             val low = weeks.minByOrNull { week -> week.sumOf { it.value.mood } } ?: return null
             if (low.map { it.value.mood }.average() > 2.2) return null
             val back = weeks.drop(weeks.indexOf(low) + 1).firstOrNull { week -> week.map { it.value.mood }.average() >= GOOD } ?: return null

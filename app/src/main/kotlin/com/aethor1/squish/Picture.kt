@@ -13,48 +13,36 @@ import java.io.IOException
 import java.time.LocalDate
 
 private const val WIDTH = 1080
-private const val HEIGHT = 1680
 private const val EDGE = 90f
 
-fun drawPicture(context: Context, skin: Skin, year: Int, days: Map<LocalDate, Day>): Bitmap {
-    val bitmap = Bitmap.createBitmap(WIDTH, HEIGHT, Bitmap.Config.ARGB_8888)
+fun drawPicture(context: Context, skin: Skin, year: Int, days: Map<LocalDate, Day>, title: String? = null, lines: List<String> = emptyList()): Bitmap {
+    val height = if (title == null) 1680 else 1920
+    val bitmap = Bitmap.createBitmap(WIDTH, height, Bitmap.Config.ARGB_8888)
     val canvas = Canvas(bitmap)
     canvas.drawColor(skin.mat)
     val words = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         typeface = ResourcesCompat.getFont(context, R.font.bricolage) ?: Typeface.DEFAULT_BOLD
-        color = skin.text
-        textSize = 120f
     }
-    canvas.drawText("$year", EDGE - 6, 170f, words)
-    words.textSize = 44f
-    words.color = skin.quiet
+    fun write(text: String, x: Float, y: Float, size: Float, color: Int) {
+        words.textSize = size
+        words.color = color
+        canvas.drawText(text, x, y, words)
+    }
+    var top = 240f
+    if (title == null) {
+        write("$year", EDGE - 6, 170f, 120f, skin.text)
+    } else {
+        write("My $year", EDGE, 170f, 48f, skin.quiet)
+        words.textSize = 100f
+        while (words.measureText(title) > WIDTH - EDGE * 2) words.textSize -= 2f
+        write(title, EDGE - 4, 285f, words.textSize, skin.text)
+        lines.forEachIndexed { i, line -> write(line, EDGE, 385f + i * 66f, 46f, skin.text) }
+        top = 385f + lines.size * 66f
+    }
     words.textAlign = Paint.Align.RIGHT
-    canvas.drawText("Squish", WIDTH - EDGE, 170f, words)
-    canvas.translate(EDGE, 240f)
-    TilePainter(skin).board(canvas, BoardLayout(WIDTH - EDGE * 2, HEIGHT - 240f - EDGE, 9f), year, days, null)
-    return bitmap
-}
-
-fun drawRecap(context: Context, skin: Skin, recap: Recap, lines: List<String>): Bitmap {
-    val bitmap = Bitmap.createBitmap(WIDTH, 1920, Bitmap.Config.ARGB_8888)
-    val canvas = Canvas(bitmap)
-    canvas.drawColor(skin.mat)
-    val words = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        typeface = ResourcesCompat.getFont(context, R.font.bricolage) ?: Typeface.DEFAULT_BOLD
-        color = skin.quiet
-        textSize = 48f
-    }
-    canvas.drawText("My ${recap.year}", EDGE, 170f, words)
-    words.color = skin.text
-    words.textSize = 100f
-    while (words.measureText(recap.title) > WIDTH - EDGE * 2) words.textSize -= 2f
-    canvas.drawText(recap.title, EDGE - 4, 285f, words)
-    words.textSize = 46f
-    lines.forEachIndexed { i, line -> canvas.drawText(line, EDGE, 385f + i * 66f, words) }
-    val top = 385f + lines.size * 66f
-    canvas.drawText("Squish", WIDTH - EDGE - words.measureText("Squish"), 1920f - 60f, words.apply { color = skin.quiet })
+    write("Squish", WIDTH - EDGE, if (title == null) 170f else height - 60f, 44f, skin.quiet)
     canvas.translate(EDGE, top)
-    TilePainter(skin).board(canvas, BoardLayout(WIDTH - EDGE * 2, 1920f - 140f - top, 9f), recap.year, recap.days, null)
+    TilePainter(skin).board(canvas, BoardLayout(WIDTH - EDGE * 2, height - top - if (title == null) EDGE else 140f, 9f), year, days, null)
     return bitmap
 }
 

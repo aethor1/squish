@@ -1,6 +1,13 @@
 package com.aethor1.squish
 
 import java.time.LocalDate
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.add
+import kotlinx.serialization.json.addJsonArray
+import kotlinx.serialization.json.buildJsonArray
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -55,6 +62,37 @@ class ScriptTest {
         assertFalse(scenes(even).any { it.show == Show.Weekdays })
         val fridays = even.mapValues { (date, day) -> if (date.dayOfWeek == java.time.DayOfWeek.FRIDAY) Day(6) else day }
         assertTrue(scenes(fridays).any { "Fridays" in it.title })
+    }
+
+    @Test
+    fun theAppAndTheSiteTellTheSameStory() {
+        val cases = Json.parseToJsonElement(javaClass.getResource("/recaps.json")!!.readText()).jsonArray.map { it.jsonObject }
+        assertTrue(cases.isNotEmpty())
+        for (one in cases) {
+            fun text(key: String) = one.getValue(key).jsonPrimitive.content
+            fun words(key: String) = one.getValue(key).jsonArray.map { it.jsonPrimitive.content }
+            val notes = one.getValue("notes").jsonObject
+            val days = text("moods").withIndex().associate { (i, mood) ->
+                val date = LocalDate.parse(text("from")).plusDays(i * text("every").toLong())
+                date to Day(mood.digitToInt(), notes["$date"]?.jsonPrimitive?.content.orEmpty())
+            }
+            val recap = Recap.of(2026, days)!!
+            val scenes = script(recap, words("photos").map(LocalDate::parse).toSet()).map {
+                buildJsonArray {
+                    add(it.show.name.lowercase())
+                    add(it.color)
+                    add(it.face)
+                    add(it.title)
+                    addJsonArray { it.lines.forEach(::add) }
+                    add(it.note?.toString())
+                    add(it.from?.toString())
+                    add(it.length)
+                }
+            }
+            assertEquals(text("name"), one.getValue("scenes").jsonArray.joinToString("\n"), scenes.joinToString("\n"))
+            assertEquals(text("name"), words("letter"), letter(recap).split(Regex("\n+")))
+            assertEquals(text("name"), words("lines"), recapLines(recap))
+        }
     }
 
     @Test

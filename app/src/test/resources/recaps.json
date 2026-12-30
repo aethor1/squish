@@ -1,0 +1,147 @@
+[
+  {
+    "name": "a comeback, told with their own notes",
+    "from": "2026-01-01",
+    "every": 1,
+    "moods": "50010111255655653",
+    "notes": {"2026-01-01":"Snow on the roof","2026-01-02":"We broke up","2026-01-15":"Beach with Maya","2026-01-17":"Made soup"},
+    "photos": [],
+    "scenes": [
+      ["board",null,5,"Hey. Sit with me a minute.",["You came to see me 17 times in 2026.","I kept every single one."],null,null,0],
+      ["nothing",5,5,"The first thing you told me this year.",["What a way to walk in."],"2026-01-01",null,0],
+      ["moods",5,5,"You know what I heard most? Great.",["You slid me there 6 times. I started leaning that way on my own."],null,null,0],
+      ["nothing",1,1,"Then came January 2.",["The days after it were heavy. 6 of the next 6 days were hard ones.","You still came back and told me the truth, 6 times."],"2026-01-02",null,0],
+      ["days",3,5,"And then, January 8.",["Your first good week in 6 days.","You might not have noticed it turning. I did."],null,"2026-01-02",13],
+      ["days",6,6,"Look at you go.",["7 good days in a row, January 10 to January 16.","A full week where nothing knocked you over."],null,"2026-01-10",7],
+      ["weekdays",5,5,"Can we talk about you and Thursdays?",["You light up. Every other day is competing for second.","Fridays came last. We don't have to discuss it."],null,null,0],
+      ["nothing",3,4,"Not every day was big.",["I liked the small ones too. This one stuck with me."],"2026-01-17",null,0],
+      ["oneday",6,6,"If I could keep one day, it'd be January 15.",["Read it again. That happened. To you."],"2026-01-15","2026-01-15",0],
+      ["letter",null,5,"I wrote you something.",[],null,null,0],
+      ["ending",5,6,"The comeback year.",["I'd get squished 17 more times for this. See you tomorrow night?"],null,null,0]
+    ],
+    "letter": [
+      "Dear you,",
+      "Around January 2 I wasn't sure what to say, so I just stayed. Then one evening you slid me toward the good side again, and I knew you were going to be okay.",
+      "When next year gets loud, come back to January 15. “Beach with Maya.” You get to keep that forever.",
+      "There's a blank tile waiting for tomorrow. I can't wait to see what color it is.",
+      "Love,",
+      "Squish"
+    ],
+    "lines": [
+      "17 days, mostly Great",
+      "7 good days in a row"
+    ]
+  },
+  {
+    "name": "a hard year with one lighter month and weekday",
+    "from": "2026-02-20",
+    "every": 1,
+    "moods": "20000002000000200000020000002000000",
+    "notes": {"2026-02-24":"Could not get up today"},
+    "photos": [],
+    "scenes": [
+      ["board",null,4,"Hey. Sit with me a minute.",["You came to see me 35 times in 2026.","I kept every single one."],null,null,0],
+      ["moods",0,3,"This year was heavy.",["You told me Awful 30 times. Thank you for telling me at all."],null,null,0],
+      ["nothing",1,2,"I remember this one.",["You didn't have to tell me. I'm glad you did."],"2026-02-24",null,0],
+      ["letter",null,5,"I wrote you something.",[],null,null,0],
+      ["ending",3,4,"The steady year.",["You made it here. I'm proud of you. See you tomorrow night?"],null,null,0]
+    ],
+    "letter": [
+      "Dear you,",
+      "This wasn't a gentle year. You carried a lot of it quietly, and then you came here and said it out loud. That takes more than people know.",
+      "There's a blank tile waiting for tomorrow. I can't wait to see what color it is.",
+      "Love,",
+      "Squish"
+    ],
+    "lines": [
+      "35 days, mostly Awful",
+      "Best month: February"
+    ]
+  },
+  {
+    "name": "a day every three weeks is not a comeback",
+    "from": "2026-01-02",
+    "every": 21,
+    "moods": "00100105555555556",
+    "notes": {"2026-01-02":"Quiet","2026-12-04":"First snow with Dad!"},
+    "photos": [],
+    "scenes": [
+      ["board",null,5,"Hey. Sit with me a minute.",["You came to see me 17 times in 2026.","I kept every single one."],null,null,0],
+      ["nothing",0,0,"The first thing you told me this year.",["Not the easiest start. You wrote it down anyway."],"2026-01-02",null,0],
+      ["moods",5,5,"You know what I heard most? Great.",["You slid me there 9 times. I started leaning that way on my own."],null,null,0],
+      ["oneday",6,6,"If I could keep one day, it'd be December 4.",["Read it again. That happened. To you."],"2026-12-04","2026-12-04",0],
+      ["letter",null,5,"I wrote you something.",[],null,null,0],
+      ["ending",5,6,"The colorful year.",["I'd get squished 17 more times for this. See you tomorrow night?"],null,null,0]
+    ],
+    "letter": [
+      "Dear you,",
+      "I hope you know how good you looked this year. Not every day. But so many of them that I lost count, and counting is my whole job.",
+      "When next year gets loud, come back to December 4. “First snow with Dad!” You get to keep that forever.",
+      "There's a blank tile waiting for tomorrow. I can't wait to see what color it is.",
+      "Love,",
+      "Squish"
+    ],
+    "lines": [
+      "17 days, mostly Great"
+    ]
+  },
+  {
+    "name": "a bright year with photos, a big streak and good Fridays",
+    "from": "2026-05-01",
+    "every": 1,
+    "moods": "644444564444456444445644444564444456",
+    "notes": {"2026-05-01":"practice went well","2026-05-08":"Practice, then pizza","2026-05-15":"last practice before finals","2026-05-12":"Walked the long way home"},
+    "photos": ["2026-05-08","2026-05-15","2026-05-22"],
+    "scenes": [
+      ["board",null,5,"Hey. Sit with me a minute.",["You came to see me 36 times in 2026.","I kept every single one."],null,null,0],
+      ["nothing",6,6,"The first thing you told me this year.",["What a way to walk in."],"2026-05-01",null,0],
+      ["moods",4,4,"Mostly? You were good.",["25 days of plain, honest Good. That's rarer than people think."],null,null,0],
+      ["days",6,6,"You were unstoppable.",["36 good days in a row, May 1 to June 5.","That's a month of good, back to back."],null,"2026-05-01",36],
+      ["weekdays",5,5,"Can we talk about you and Fridays?",["You light up. Every other day is competing for second.","Mondays came last. We don't have to discuss it."],null,null,0],
+      ["nothing",4,5,"“Practice.”",["That word showed up on 3 different days.","It must matter to you."],null,null,0],
+      ["nothing",4,4,"Not every day was big.",["I liked the small ones too. This one stuck with me."],"2026-05-12",null,0],
+      ["oneday",6,6,"If I could keep one day, it'd be May 15.",["Read it again. That happened. To you."],"2026-05-15","2026-05-15",0],
+      ["photos",3,6,"I went through your good days.",["I couldn't pick, so here."],null,null,0],
+      ["letter",null,5,"I wrote you something.",[],null,null,0],
+      ["ending",4,6,"The good streak year.",["I'd get squished 36 more times for this. See you tomorrow night?"],null,null,0]
+    ],
+    "letter": [
+      "Dear you,",
+      "I hope you know how good you looked this year. Not every day. But so many of them that I lost count, and counting is my whole job.",
+      "When next year gets loud, come back to May 15. “last practice before finals.” You get to keep that forever.",
+      "And remember June. You were so light in June.",
+      "There's a blank tile waiting for tomorrow. I can't wait to see what color it is.",
+      "Love,",
+      "Squish"
+    ],
+    "lines": [
+      "36 days, mostly Good",
+      "36 good days in a row",
+      "Best month: June"
+    ]
+  },
+  {
+    "name": "a steady year without notes",
+    "from": "2026-09-01",
+    "every": 2,
+    "moods": "3333233343",
+    "notes": {},
+    "photos": [],
+    "scenes": [
+      ["board",null,5,"Hey. Sit with me a minute.",["You came to see me 10 times in 2026.","I kept every single one."],null,null,0],
+      ["moods",3,3,"You kept it steady.",["Okay, 8 times. There's something brave about an ordinary day."],null,null,0],
+      ["letter",null,5,"I wrote you something.",[],null,null,0],
+      ["ending",3,6,"The steady year.",["I'd get squished 10 more times for this. See you tomorrow night?"],null,null,0]
+    ],
+    "letter": [
+      "Dear you,",
+      "This was a year of ordinary days, and you showed up for 10 of them. Most of a life is made of days like that. You took care of yours.",
+      "There's a blank tile waiting for tomorrow. I can't wait to see what color it is.",
+      "Love,",
+      "Squish"
+    ],
+    "lines": [
+      "10 days, mostly Okay"
+    ]
+  }
+]

@@ -1,6 +1,5 @@
 package com.aethor1.squish
 
-import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.Month
@@ -44,28 +43,26 @@ class RecapTest {
     }
 
     @Test
-    fun monthsAndWeekdaysAreCompared() {
+    fun aBestMonthIsOnlyLightWhenItWasGood() {
         val days = run(LocalDate.of(2026, 1, 1), 1, 1, 1, 1) + run(LocalDate.of(2026, 6, 1), 6, 6, 6, 6)
         val recap = Recap.of(2026, days)!!
         assertEquals(Month.JUNE, recap.bestMonth)
-        assertEquals(Month.JANUARY, recap.toughMonth)
+        assertEquals(Month.JUNE, recap.lightMonth)
         assertNull(recap.months[1])
-        val fridays = (0 until 21).associate { i ->
-            val date = LocalDate.of(2026, 5, 1).plusDays(i.toLong())
-            date to Day(if (date.dayOfWeek == DayOfWeek.FRIDAY) 6 else 2)
-        }
-        assertEquals(DayOfWeek.FRIDAY, Recap.of(2026, fridays)!!.bestWeekday)
+        val hard = Recap.of(2026, days.mapValues { (_, day) -> Day(day.mood / 3) })!!
+        assertEquals(Month.JUNE, hard.bestMonth)
+        assertNull(hard.lightMonth)
     }
 
     @Test
-    fun photosFollowTheFourAmDay() {
-        val zone = ZoneId.of("America/New_York")
-        val hours = photoHours(LocalDate.of(2026, 12, 29), zone)
-        fun at(day: Int, hour: Int) = LocalDateTime.of(2026, 12, day, hour, 0).atZone(zone).toInstant().toEpochMilli()
-        assertTrue(at(30, 1) in hours)
-        assertTrue(at(29, 4) in hours)
-        assertFalse(at(29, 3) in hours)
-        assertFalse(at(30, 4) in hours)
+    fun aDaysPhotosAreFoundFromAnyTimeZone() {
+        val hours = photoHours(LocalDate.of(2026, 12, 5))
+        fun at(zone: String, day: Int, hour: Int) = LocalDateTime.of(2026, 12, day, hour, 0).atZone(ZoneId.of(zone)).toInstant().toEpochMilli()
+        for (zone in listOf("Pacific/Kiritimati", "Asia/Tokyo", "America/New_York", "Etc/GMT+12")) {
+            assertTrue(zone, at(zone, 5, 4) in hours)
+            assertTrue(zone, at(zone, 6, 3) in hours)
+        }
+        assertFalse(at("Asia/Tokyo", 4, 8) in hours)
     }
 
     @Test
@@ -79,10 +76,8 @@ class RecapTest {
     }
 
     @Test
-    fun photoDatesWithoutATimeZoneAreLocal() {
-        val zone = ZoneId.of("America/New_York")
-        val taken = readExifTime("2026:12:30 01:30:00", zone)!!
-        assertTrue(taken in photoHours(LocalDate.of(2026, 12, 29), zone))
-        listOf(null, "", "0000:00:00 00:00:00", "    :  :     :  :  ").forEach { assertNull(readExifTime(it, zone)) }
+    fun photosBelongToTheDayTheirCameraWrote() {
+        assertEquals(LocalDate.of(2026, 12, 29), squishDay(readExifTime("2026:12:30 01:30:00")!!))
+        listOf(null, "", "0000:00:00 00:00:00", "    :  :     :  :  ").forEach { assertNull(readExifTime(it)) }
     }
 }
