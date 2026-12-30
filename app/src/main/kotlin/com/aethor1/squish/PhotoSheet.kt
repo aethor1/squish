@@ -1,5 +1,6 @@
 package com.aethor1.squish
 
+import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -28,6 +29,7 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -60,7 +62,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import java.time.LocalDate
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+private fun photoCount(count: Int) = if (count == 1) "1 photo" else "$count photos"
 
 @Composable
 fun rememberPhoto(photo: DayPhoto, size: Int): ImageBitmap? {
@@ -73,11 +79,7 @@ fun rememberPhoto(photo: DayPhoto, size: Int): ImageBitmap? {
 @Composable
 fun PhotoTile(photos: List<DayPhoto>, skin: Skin, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val shape = RoundedCornerShape(16.dp)
-    val label = when (photos.size) {
-        0 -> "Attach photos from this day"
-        1 -> "1 photo from this day"
-        else -> "${photos.size} photos from this day"
-    }
+    val label = if (photos.isEmpty()) "Attach photos from this day" else "${photoCount(photos.size)} on this day"
     Box(modifier.size(58.dp).clip(shape).clickable(onClick = onClick).semantics { contentDescription = label }) {
         Box(Modifier.size(58.dp).background(Color(skin.blankSide), shape))
         Box(Modifier.size(58.dp, 51.dp).clip(shape).background(Color(skin.blank)), Alignment.Center) {
@@ -116,45 +118,66 @@ fun PhotoSheet(date: LocalDate, photos: List<DayPhoto>, skin: Skin, onChanged: (
     var notice by remember { mutableStateOf<String?>(null) }
     var open by remember { mutableStateOf<Int?>(null) }
 
+    var removing by remember { mutableStateOf(false) }
+    val automatic = remember { Photos.automatic(context) }
+    val attached = photos.filter { it.attached != null }
+    val waiting by produceState<List<DayPhoto>?>(null, date, photos, access) { value = Photos.waiting(context, date) }
+
+    fun attach(find: suspend () -> List<Uri>) {
+        scope.launch {
+            busy = true
+            withContext(NonCancellable) {
+                val uris = find()
+                val missed = uris.size - Photos.attach(context, date, uris)
+                if (missed > 0) notice = "${photoCount(missed)} didn't attach. Photos that are only in Google Photos need an internet connection to download."
+                onChanged()
+            }
+            busy = false
+        }
+    }
+
+    fun attachThisDay() = attach {
+        Photos.fillInDates(context)
+        Photos.waiting(context, date).map { it.uri }.also { if (it.isEmpty()) notice = "Your phone has no photos from this day. You can still choose some yourself." }
+    }
+
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+        val before = access
         access = Photos.access(context)
-        if (access == PhotoAccess.None) notice = "Allow photos for Squish in Android settings to see what you took each day. You can still attach photos without it."
-        onChanged()
+        when {
+            access == PhotoAccess.None -> notice = "Allow photos for Squish in Android settings to attach what you took each day. You can still choose photos yourself."
+            before == PhotoAccess.None && !automatic -> attachThisDay()
+            else -> onChanged()
+        }
     }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(20)) { uris ->
-        if (uris.isNotEmpty()) scope.launch {
-            busy = true
-            val missed = uris.size - Photos.attach(context, date, uris)
-            busy = false
-            if (missed > 0) {
-                val count = if (missed == 1) "1 photo" else "$missed photos"
-                notice = "$count didn't attach. Photos backed up to Google Photos need an internet connection to download."
-            }
-            onChanged()
-        }
+        if (uris.isNotEmpty()) attach { uris }
     }
 
     ModalBottomSheet(onClose, sheetState = rememberModalBottomSheetState(true), containerColor = Color(skin.mat)) {
         Column(Modifier.padding(horizontal = 24.dp).padding(bottom = 20.dp), Arrangement.spacedBy(14.dp)) {
             Text(date.format(longDate), style = MaterialTheme.typography.headlineSmall)
+            val left = waiting?.size
             Text(
-                "Attach photos from this day, even ones that are only in Google Photos. They stay on your phone.",
+                when {
+                    automatic && access != PhotoAccess.None -> "Photos you took this day show up here on their own. You can choose more, even ones that are only in Google Photos."
+                    access != PhotoAccess.None && left == 0 && attached.isEmpty() -> "Your phone has no photos from this day. You can choose some, even ones that are only in Google Photos."
+                    access != PhotoAccess.None && left == 0 -> "These are attached to this day. You can choose more, even ones that are only in Google Photos."
+                    else -> "Attach the photos you took this day, or choose others, even ones that are only in Google Photos. They stay on your phone."
+                },
                 style = MaterialTheme.typography.bodyMedium,
                 color = Color(skin.quiet),
             )
             FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Button(
-                    { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
-                    enabled = !busy,
-                ) { Text(if (busy) "Attaching" else "Attach photos") }
-                if (access != PhotoAccess.All) {
-                    OutlinedButton({ permission.launch(Photos.permissions) }) {
-                        Text(if (access == PhotoAccess.None) "Show photos I took" else "Allow more photos")
-                    }
+                val choose = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
+                if (busy) {
+                    Button({}, enabled = false) { Text("Attaching") }
+                } else {
+                    if (access == PhotoAccess.None) Button({ permission.launch(Photos.permissions) }) { Text("Attach photos") }
+                    if (!automatic && left != null && left > 0) Button({ attachThisDay() }) { Text("Attach ${photoCount(left)}") }
+                    OutlinedButton(choose) { Text("Choose photos") }
+                    if (access == PhotoAccess.Some) OutlinedButton({ permission.launch(Photos.permissions) }) { Text("Allow more photos") }
                 }
-            }
-            if (photos.isEmpty() && !busy) {
-                Text(if (access == PhotoAccess.All) "No photos from this day on your phone." else "Nothing here yet.")
             }
             LazyVerticalGrid(
                 GridCells.Fixed(3),
@@ -175,7 +198,26 @@ fun PhotoSheet(date: LocalDate, photos: List<DayPhoto>, skin: Skin, onChanged: (
                     }
                 }
             }
+            if (attached.size > 1 && !busy) TextButton({ removing = true }) { Text("Remove all ${attached.size} attached") }
         }
+    }
+
+    if (removing) {
+        AlertDialog(
+            onDismissRequest = { removing = false },
+            title = { Text("Remove ${photoCount(attached.size)}?") },
+            text = { Text("They come off this day in Squish. The originals stay in your gallery and Google Photos.") },
+            confirmButton = {
+                TextButton({
+                    removing = false
+                    scope.launch {
+                        attached.forEach { Photos.remove(it) }
+                        onChanged()
+                    }
+                }) { Text("Remove") }
+            },
+            dismissButton = { TextButton({ removing = false }) { Text("Cancel") } },
+        )
     }
 
     open?.let { first ->

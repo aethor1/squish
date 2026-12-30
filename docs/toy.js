@@ -1,4 +1,4 @@
-const colors = ["#e8476a", "#f9804b", "#ffb534", "#e3dc52", "#74cf6c", "#33c1b5", "#5695fa"]
+const colors = ["#e8476a", "#f9804b", "#ffb534", "#e3dc52", "#5695fa", "#33c1b5", "#74cf6c"]
 const words = ["Awful", "Rough", "Meh", "Okay", "Good", "Great", "Amazing"]
 const ink = "#2a1f4a"
 const dark = matchMedia("(prefers-color-scheme: dark)")

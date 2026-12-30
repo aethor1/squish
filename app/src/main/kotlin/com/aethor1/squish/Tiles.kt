@@ -13,9 +13,9 @@ private val moodColors = intArrayOf(
     0xFFF9804B.toInt(),
     0xFFFFB534.toInt(),
     0xFFE3DC52.toInt(),
-    0xFF74CF6C.toInt(),
-    0xFF33C1B5.toInt(),
     0xFF5695FA.toInt(),
+    0xFF33C1B5.toInt(),
+    0xFF74CF6C.toInt(),
 )
 const val INK = 0xFF2A1F4A.toInt()
 

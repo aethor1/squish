@@ -47,6 +47,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 private const val NOTIFICATIONS_OFF = "Allow notifications for Squish in Android settings to get reminders."
+private const val PHOTOS_OFF = "Allow photos for Squish in Android settings to attach them automatically."
 private const val BACKUP_LIMIT = 8 * 1024 * 1024
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -59,6 +60,7 @@ fun Menu(
     onPlay: () -> Unit,
     onRecap: () -> Unit,
     onLoaded: () -> Unit,
+    onPhotos: () -> Unit,
     onClose: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -75,6 +77,17 @@ fun Menu(
 
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) remind(LocalTime.of(21, 0)) else notice = NOTIFICATIONS_OFF
+    }
+    var automatic by remember { mutableStateOf(Photos.automatic(context) && Photos.access(context) != PhotoAccess.None) }
+
+    fun attachAutomatically(on: Boolean) {
+        Photos.setAutomatic(context, on)
+        automatic = on
+        onPhotos()
+    }
+
+    val photoPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+        if (Photos.access(context) == PhotoAccess.None) notice = PHOTOS_OFF else attachAutomatically(true)
     }
     val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri != null) scope.launch {
@@ -170,6 +183,19 @@ fun Menu(
                         }
                     },
                     modifier = Modifier.semantics { contentDescription = "Nightly reminder" },
+                )
+            }
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 60.dp).padding(horizontal = 24.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text("Attach photos automatically", Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+                Switch(
+                    checked = automatic,
+                    onCheckedChange = { on ->
+                        if (on && Photos.access(context) == PhotoAccess.None) photoPermission.launch(Photos.permissions) else attachAutomatically(on)
+                    },
+                    modifier = Modifier.semantics { contentDescription = "Attach photos automatically" },
                 )
             }
             Item("Save a backup") { save.launch("squish-backup-$today.json") }

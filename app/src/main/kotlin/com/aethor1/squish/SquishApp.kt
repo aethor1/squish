@@ -413,6 +413,7 @@ fun SquishApp(store: DayStore) {
                     noteVersion++
                     splash = Splash(selected)
                 },
+                onPhotos = { photoVersion++ },
                 onClose = { menu = false },
             )
         }

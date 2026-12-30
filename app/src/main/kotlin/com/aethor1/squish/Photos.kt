@@ -13,6 +13,7 @@ import android.net.Uri
 import android.os.Build
 import android.provider.MediaStore
 import android.util.LruCache
+import androidx.core.content.edit
 import java.io.File
 import java.io.IOException
 import java.time.LocalDate
@@ -49,6 +50,8 @@ object Photos {
     private val undated = ConcurrentHashMap<Long, Long>()
 
     private const val SAVED_SIZE = 2048
+    private const val AUTOMATIC = "attach_automatically"
+    private const val LOCAL_PICKER = "com.android.providers.media.photopicker"
     private val cache = object : LruCache<String, Bitmap>(48 * 1024 * 1024) {
         override fun sizeOf(key: String, value: Bitmap) = value.byteCount
     }
@@ -71,11 +74,28 @@ object Photos {
 
     private fun folder(context: Context, date: LocalDate) = File(context.filesDir, "photos/$date")
 
+    private fun settings(context: Context) = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
+
+    fun automatic(context: Context) = settings(context).getBoolean(AUTOMATIC, false)
+
+    fun setAutomatic(context: Context, on: Boolean) = settings(context).edit { putBoolean(AUTOMATIC, on) }
+
     suspend fun on(context: Context, date: LocalDate): List<DayPhoto> = withContext(Dispatchers.IO) {
         val attached = folder(context, date).listFiles { file -> file.extension == "jpg" }.orEmpty()
             .sortedBy { it.lastModified() }
             .map { DayPhoto(Uri.fromFile(it), it) }
-        attached + if (access(context) == PhotoAccess.None) emptyList() else taken(context, date)
+        attached + if (automatic(context)) waiting(context, date) else emptyList()
+    }
+
+    suspend fun waiting(context: Context, date: LocalDate): List<DayPhoto> = withContext(Dispatchers.IO) {
+        if (access(context) == PhotoAccess.None) return@withContext emptyList()
+        taken(context, date).filterNot { File(folder(context, date), "${savedName(it.uri)}.jpg").exists() }
+    }
+
+    private fun savedName(uri: Uri): String {
+        val local = uri.authority == MediaStore.AUTHORITY &&
+            (uri.pathSegments.firstOrNull()?.startsWith("picker") != true || LOCAL_PICKER in uri.pathSegments)
+        return if (local) "phone-${uri.lastPathSegment}" else UUID.nameUUIDFromBytes("$uri".encodeToByteArray()).toString()
     }
 
     private fun taken(context: Context, date: LocalDate): List<DayPhoto> {
@@ -134,7 +154,8 @@ object Photos {
     suspend fun attach(context: Context, date: LocalDate, uris: List<Uri>): Int = withContext(Dispatchers.IO) {
         val folder = folder(context, date).apply { mkdirs() }
         uris.count { uri ->
-            val name = UUID.randomUUID().toString()
+            val name = savedName(uri)
+            if (File(folder, "$name.jpg").exists()) return@count true
             val part = File(folder, "$name.part")
             try {
                 val bitmap = decode(context, uri, SAVED_SIZE)
