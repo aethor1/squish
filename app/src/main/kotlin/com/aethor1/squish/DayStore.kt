@@ -2,6 +2,7 @@ package com.aethor1.squish
 
 import android.content.Context
 import android.util.AtomicFile
+import androidx.core.content.edit
 import java.io.File
 import java.time.LocalDate
 import java.util.concurrent.Executors
@@ -10,6 +11,7 @@ import kotlinx.coroutines.flow.StateFlow
 
 class DayStore private constructor(private val context: Context) {
     private val file = AtomicFile(File(context.filesDir, "days.json"))
+    private val drafts = context.getSharedPreferences("drafts", Context.MODE_PRIVATE)
     private val writer = Executors.newSingleThreadExecutor()
     private val state = MutableStateFlow<Map<LocalDate, Day>>(emptyMap())
     private val failed = MutableStateFlow<String?>(null)
@@ -30,6 +32,20 @@ class DayStore private constructor(private val context: Context) {
     }
 
     fun set(date: LocalDate, day: Day?) = replace(if (day == null) state.value - date else state.value + (date to day))
+
+    fun setMood(date: LocalDate, mood: Int) {
+        set(date, Day(mood, state.value[date]?.note ?: draft(date).orEmpty()))
+        drafts.edit { remove("$date") }
+    }
+
+    fun setNote(date: LocalDate, note: String) {
+        val day = state.value[date]
+        if (day == null) drafts.edit { clear().putString("$date", note) } else set(date, day.copy(note = note))
+    }
+
+    fun draft(date: LocalDate): String? = drafts.getString("$date", null)
+
+    fun afterSaving(done: () -> Unit) = writer.execute(done)
 
     fun merge(loaded: Map<LocalDate, Day>) = replace(state.value + loaded)
 

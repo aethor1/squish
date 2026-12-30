@@ -1,7 +1,10 @@
 package com.aethor1.squish
 
+import android.Manifest
 import android.provider.Settings
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -37,6 +40,7 @@ import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.maxLength
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -58,6 +62,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
@@ -175,6 +180,8 @@ fun SquishApp(store: DayStore) {
         value = Photos.on(context, selected)
         photosOf = selectedDay
     }
+
+    val notifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
 
     fun refreshToday() {
         val now = squishDay(LocalDateTime.now())
@@ -323,7 +330,8 @@ fun SquishApp(store: DayStore) {
                         return@MoodTile
                     }
                     val before = store.days.value[selected]
-                    store.set(selected, Day(mood, before?.note.orEmpty()))
+                    store.setMood(selected, mood)
+                    if (Reminder.shouldAsk(context)) notifications.launch(Manifest.permission.POST_NOTIFICATIONS)
                     undoable = before?.takeIf { it.mood != mood }?.let { selected to it }
                     hint = null
                     splash = Splash(selected)
@@ -336,7 +344,12 @@ fun SquishApp(store: DayStore) {
                 key = if (playingNow) Unit else selected to noteVersion,
                 start = if (playingNow) "" else day?.note.orEmpty(),
                 enabled = day != null && !playingNow,
-                hint = if (playingNow) "Playing ${selected.year}" else if (day != null) "A few words about why" else "Squish the tile to color this day",
+                hint = when {
+                    playingNow -> "Playing ${selected.year}"
+                    day != null -> "A few words about why"
+                    store.draft(selected) != null -> "Pick a color to save your note"
+                    else -> "Squish the tile to color this day"
+                },
                 skin = skin,
                 onNote = { text ->
                     store.days.value[selected]?.let {
@@ -480,6 +493,10 @@ private fun Note(
     LaunchedEffect(field) {
         snapshotFlow { field.text.toString() }.drop(1).collect { onNote(it) }
     }
+    var typing by remember { mutableStateOf(false) }
+    LaunchedEffect(start, typing) {
+        if (!typing && field.text.toString() != start) field.setTextAndPlaceCursorAtEnd(start)
+    }
     Row(
         Modifier
             .fillMaxWidth()
@@ -493,6 +510,7 @@ private fun Note(
             modifier = Modifier
                 .weight(1f)
                 .padding(vertical = 10.dp)
+                .onFocusChanged { typing = it.isFocused }
                 .semantics { if (field.text.isEmpty()) contentDescription = "Note for this day" },
             enabled = enabled,
             inputTransformation = InputTransformation.maxLength(NOTE_LIMIT),

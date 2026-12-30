@@ -4,4 +4,10 @@
     <style name="Theme.Squish" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/mat</item>
     </style>
+    <style name="ReminderMood">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:scaleType">centerInside</item>
+    </style>
 </resources>

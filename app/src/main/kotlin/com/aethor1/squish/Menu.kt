@@ -76,7 +76,7 @@ fun Menu(
     }
 
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) remind(LocalTime.of(21, 0)) else notice = NOTIFICATIONS_OFF
+        if (granted) remind(Reminder.DEFAULT) else notice = NOTIFICATIONS_OFF
     }
     var automatic by remember { mutableStateOf(Photos.automatic(context) && Photos.access(context) != PhotoAccess.None) }
 
@@ -177,7 +177,7 @@ fun Menu(
                     onCheckedChange = { on ->
                         when {
                             !on -> remind(null)
-                            Reminder.canNotify(context) -> remind(LocalTime.of(21, 0))
+                            Reminder.canNotify(context) -> remind(Reminder.DEFAULT)
                             Build.VERSION.SDK_INT >= 33 -> permission.launch(Manifest.permission.POST_NOTIFICATIONS)
                             else -> notice = NOTIFICATIONS_OFF
                         }

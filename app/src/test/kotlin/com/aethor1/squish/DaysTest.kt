@@ -25,6 +25,14 @@ class DaysTest {
     }
 
     @Test
+    fun reminderComesUntilThereIsANote() {
+        assertTrue(needsReminder(null))
+        assertTrue(needsReminder(Day(4)))
+        assertTrue(needsReminder(Day(4, "  ")))
+        assertEquals(false, needsReminder(Day(4, "Tacos")))
+    }
+
+    @Test
     fun everyTileFindsItsOwnDate() {
         for ((width, height) in listOf(1000f to 2000f, 2000f to 900f)) {
             val board = BoardLayout(width, height, 8f)
