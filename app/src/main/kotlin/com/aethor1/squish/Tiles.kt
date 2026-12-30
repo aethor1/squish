@@ -72,8 +72,8 @@ class TilePainter(private val skin: Skin) {
         canvas.drawRoundRect(x + w * 0.16f, y + h * 0.1f + sink, x + w * 0.62f, y + h * 0.22f + sink, h * 0.06f, h * 0.06f, fill)
         if (marked) {
             ring.color = skin.text
-            ring.strokeWidth = h * 0.11f
-            val out = h * 0.1f
+            val out = minOf(w, h) * 0.1f
+            ring.strokeWidth = out * 1.1f
             canvas.drawRoundRect(x - out, y - out + sink, x + w + out, y + h + out, corner + out, corner + out, ring)
         }
     }

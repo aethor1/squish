@@ -4,8 +4,11 @@ import android.graphics.Paint
 import android.graphics.Typeface
 import android.view.HapticFeedbackConstants
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.border
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -16,10 +19,20 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
@@ -84,6 +97,12 @@ private class BoardMotion {
     }
 }
 
+fun Modifier.focusRing(skin: Skin) = composed {
+    var focused by remember { mutableStateOf(false) }
+    onFocusChanged { focused = it.isFocused }
+        .then(if (focused) Modifier.border(3.dp, Color(skin.text), RoundedCornerShape(14.dp)) else Modifier)
+}
+
 @Composable
 fun YearBoard(
     year: Int,
@@ -114,6 +133,7 @@ fun YearBoard(
     val gap = with(density) { 3.dp.toPx() }
     val motion = remember { BoardMotion() }
     var layout by remember { mutableStateOf<BoardLayout?>(null) }
+    var corner by remember { mutableStateOf(Offset.Zero) }
     val currentSelected by rememberUpdatedState(selected)
     val select by rememberUpdatedState(onSelect)
     val tooEarly by rememberUpdatedState(onTooEarly)
@@ -161,6 +181,22 @@ fun YearBoard(
                     },
                 )
             }
+            .onGloballyPositioned { corner = it.positionInRoot() }
+            .onKeyEvent {
+                if (it.type != KeyEventType.KeyDown) return@onKeyEvent false
+                val across = layout?.sideways == true
+                val next = when (it.key) {
+                    Key.DirectionUp -> if (across) selected.minusMonths(1) else selected.minusDays(1)
+                    Key.DirectionDown -> if (across) selected.plusMonths(1) else selected.plusDays(1)
+                    Key.DirectionLeft -> if (across) selected.minusDays(1) else selected.minusMonths(1)
+                    Key.DirectionRight -> if (across) selected.plusDays(1) else selected.plusMonths(1)
+                    else -> return@onKeyEvent false
+                }
+                if (next > today) tooEarly() else select(next)
+                true
+            }
+            .focusRing(skin)
+            .focusable()
             .pointerInput(year, today) {
                 fun touch(at: Offset, first: Boolean) {
                     val board = layout ?: return
@@ -177,12 +213,13 @@ fun YearBoard(
                 }
                 awaitEachGesture {
                     val down = awaitFirstDown()
+                    val start = corner
                     touch(down.position, true)
                     try {
                         while (true) {
                             val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
                             if (!change.pressed) break
-                            touch(change.position, false)
+                            touch(change.position + corner - start, false)
                             change.consume()
                         }
                     } finally {
@@ -196,8 +233,8 @@ fun YearBoard(
         val sideways = size.width > size.height
         val left = if (sideways) margin else 0f
         val top = if (sideways) 0f else margin
-        val board = layout?.takeIf { it.width == size.width - left && it.height == size.height - top }
-            ?: BoardLayout(size.width - left, size.height - top, gap).also { layout = it }
+        val board = layout?.takeIf { it.width == size.width - left && it.height == size.height - top && it.sideways == sideways }
+            ?: BoardLayout(size.width - left, size.height - top, gap, sideways).also { layout = it }
         drawIntoCanvas { target ->
             val canvas = target.nativeCanvas
             for (month in 1..12) {

@@ -1,6 +1,5 @@
 package com.aethor1.squish
 
-import android.Manifest
 import android.app.AlarmManager
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -8,8 +7,6 @@ import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
-import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.content.edit
 import java.time.LocalDateTime
@@ -44,12 +41,11 @@ object Reminder {
             alarms.cancel(ring)
             return
         }
-        val at = nextReminder(LocalDateTime.now(), time).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
+        val at = nextReminder(LocalDateTime.now(), time).atZone(ZoneId.systemDefault()).withLaterOffsetAtOverlap().toInstant().toEpochMilli()
         alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, ring)
     }
 
-    fun canNotify(context: Context) = Build.VERSION.SDK_INT < 33 ||
-        context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+    fun canNotify(context: Context) = context.getSystemService(NotificationManager::class.java).areNotificationsEnabled()
 
     fun show(context: Context) {
         if (!canNotify(context)) return

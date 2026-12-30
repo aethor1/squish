@@ -103,7 +103,7 @@ a {
 .toy canvas {
   display: block;
   width: 100%;
-  touch-action: none;
+  touch-action: pan-y;
   cursor: pointer;
   user-select: none;
 }

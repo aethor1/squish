@@ -9,6 +9,7 @@ import android.graphics.Typeface
 import androidx.core.content.FileProvider
 import androidx.core.content.res.ResourcesCompat
 import java.io.File
+import java.io.IOException
 import java.time.LocalDate
 
 private const val WIDTH = 1080
@@ -37,7 +38,7 @@ fun drawPicture(context: Context, skin: Skin, year: Int, days: Map<LocalDate, Da
 fun sharePicture(context: Context, bitmap: Bitmap, year: Int): Intent {
     val folder = File(context.cacheDir, "shared").apply { mkdirs() }
     val file = File(folder, "squish-$year.png")
-    file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    file.outputStream().use { if (!bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)) throw IOException() }
     val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", file)
     val send = Intent(Intent.ACTION_SEND)
         .setType("image/png")

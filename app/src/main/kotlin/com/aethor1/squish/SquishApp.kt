@@ -21,14 +21,15 @@ import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
@@ -75,8 +76,10 @@ import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -147,7 +150,7 @@ fun SquishApp(store: DayStore) {
     val days by store.days.collectAsStateWithLifecycle()
     val problem by store.problem.collectAsStateWithLifecycle()
 
-    var today by remember { mutableStateOf(squishDay(LocalDateTime.now())) }
+    var today by rememberSaveable { mutableStateOf(squishDay(LocalDateTime.now())) }
     var selectedDay by rememberSaveable { mutableStateOf(today.toEpochDay()) }
     val selected = LocalDate.ofEpochDay(selectedDay)
     var sliding by remember { mutableStateOf<Int?>(null) }
@@ -162,7 +165,7 @@ fun SquishApp(store: DayStore) {
     fun refreshToday() {
         val now = squishDay(LocalDateTime.now())
         if (now != today) {
-            if (selected == today || selected > now) selectedDay = now.toEpochDay()
+            if (selectedDay == today.toEpochDay() || selectedDay > now.toEpochDay()) selectedDay = now.toEpochDay()
             today = now
         }
     }
@@ -246,7 +249,7 @@ fun SquishApp(store: DayStore) {
                 onMenu = { menu = true },
             )
         }
-        val panel: @Composable () -> Unit = {
+        val panel: @Composable (Dp) -> Unit = { tileHeight ->
             val shown = shownUntil ?: selected
             val day = days[shown]
             val title = when {
@@ -287,13 +290,17 @@ fun SquishApp(store: DayStore) {
                     sliding = it
                 },
                 onMood = { mood ->
+                    if (shownUntil != null) {
+                        stopPlaying()
+                        return@MoodTile
+                    }
                     val before = store.days.value[selected]
                     store.set(selected, Day(mood, before?.note.orEmpty()))
                     undoable = before?.takeIf { it.mood != mood }?.let { selected to it }
                     hint = null
                     splash = Splash(selected)
                 },
-                modifier = Modifier.fillMaxWidth().height(132.dp),
+                modifier = Modifier.fillMaxWidth().height(tileHeight),
             )
             val playingNow = shownUntil != null
             val undo = undoable?.takeIf { it.first == selected && !playingNow }?.second
@@ -342,11 +349,12 @@ fun SquishApp(store: DayStore) {
         ) {
             BoxWithConstraints(Modifier.fillMaxSize()) {
                 if (maxWidth > maxHeight) {
+                    val tall = maxHeight > 400.dp
                     Row(Modifier.fillMaxSize().padding(vertical = 8.dp), Arrangement.spacedBy(28.dp)) {
                         board(Modifier.weight(1.5f).fillMaxHeight())
                         Column(Modifier.weight(1f).fillMaxHeight(), Arrangement.SpaceBetween) {
                             header()
-                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) { panel() }
+                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) { panel(if (tall) 132.dp else 88.dp) }
                         }
                     }
                 } else {
@@ -356,11 +364,13 @@ fun SquishApp(store: DayStore) {
                     ) {
                         header()
                         board(Modifier.fillMaxWidth().weight(1f))
-                        panel()
+                        panel(132.dp)
                     }
                 }
             }
         }
+
+        Box(Modifier.fillMaxWidth().background(Color(skin.mat)).windowInsetsTopHeight(WindowInsets.statusBars))
 
         if (menu) {
             Menu(
@@ -369,7 +379,11 @@ fun SquishApp(store: DayStore) {
                 year = selected.year,
                 today = today,
                 onPlay = ::play,
-                onLoaded = { noteVersion++; splash = Splash(selected) },
+                onLoaded = {
+                    undoable = null
+                    noteVersion++
+                    splash = Splash(selected)
+                },
                 onClose = { menu = false },
             )
         }
@@ -421,6 +435,7 @@ private fun Note(
     action: String?,
     onAction: () -> Unit,
 ) {
+    val focus = LocalFocusManager.current
     val field = remember(key) { TextFieldState(start) }
     LaunchedEffect(field) {
         snapshotFlow { field.text.toString() }.drop(1).collect { onNote(it) }
@@ -438,11 +453,12 @@ private fun Note(
             modifier = Modifier
                 .weight(1f)
                 .padding(vertical = 10.dp)
-                .semantics { contentDescription = "Note for this day" },
+                .semantics { if (field.text.isEmpty()) contentDescription = "Note for this day" },
             enabled = enabled,
             inputTransformation = InputTransformation.maxLength(NOTE_LIMIT),
             textStyle = MaterialTheme.typography.bodyLarge.copy(color = Color(skin.text)),
-            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
+            onKeyboardAction = { focus.clearFocus() },
             lineLimits = TextFieldLineLimits.MultiLine(1, 2),
             cursorBrush = SolidColor(Color(skin.text)),
             decorator = { inner ->

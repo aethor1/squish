@@ -14,6 +14,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -70,9 +71,10 @@ fun MoodTile(
     val commit by rememberUpdatedState(onMood)
 
     val live = sliding
-    val settledFace by animateColorAsState(Color(skin.face(mood?.toFloat())), tween(180), label = "face")
-    val settledSide by animateColorAsState(Color(skin.side(mood?.toFloat())), tween(180), label = "side")
-    val settledMood by animateFloatAsState(mood?.toFloat() ?: 3f, spring(0.5f, 420f), label = "mood")
+    val target = live ?: mood?.toFloat()
+    val settledFace by animateColorAsState(Color(skin.face(target)), tween(180), label = "face")
+    val settledSide by animateColorAsState(Color(skin.side(target)), tween(180), label = "side")
+    val settledMood by animateFloatAsState(target ?: 3f, spring(0.5f, 420f), label = "mood")
     val face = if (live != null) Color(skin.face(live)) else settledFace
     val side = if (live != null) Color(skin.side(live)) else settledSide
     val asleep = mood == null && live == null
@@ -108,7 +110,9 @@ fun MoodTile(
                 commit(next.coerceIn(0, 6))
                 true
             }
+            .focusRing(skin)
             .focusable()
+            .systemGestureExclusion()
             .pointerInput(Unit) {
                 fun follow(x: Float) {
                     finger = (x / size.width).coerceIn(0f, 1f)

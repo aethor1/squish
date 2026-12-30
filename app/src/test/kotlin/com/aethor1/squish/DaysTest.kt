@@ -2,6 +2,7 @@ package com.aethor1.squish
 
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.LocalTime
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
@@ -14,6 +15,13 @@ class DaysTest {
         assertEquals(LocalDate.of(2026, 12, 31), squishDay(LocalDateTime.of(2027, 1, 1, 3, 59)))
         assertEquals(LocalDate.of(2027, 1, 1), squishDay(LocalDateTime.of(2027, 1, 1, 4, 0)))
         assertEquals(LocalDate.of(2028, 2, 29), squishDay(LocalDateTime.of(2028, 3, 1, 2, 0)))
+    }
+
+    @Test
+    fun reminderIsAlwaysAhead() {
+        val nine = LocalTime.of(21, 0)
+        assertEquals(LocalDateTime.of(2026, 12, 30, 21, 0), nextReminder(LocalDateTime.of(2026, 12, 30, 20, 59), nine))
+        assertEquals(LocalDateTime.of(2027, 1, 1, 21, 0), nextReminder(LocalDateTime.of(2026, 12, 31, 21, 0), nine))
     }
 
     @Test

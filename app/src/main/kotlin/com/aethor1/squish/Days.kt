@@ -42,8 +42,7 @@ fun decodeDays(text: String): Map<LocalDate, Day> {
     }
 }
 
-class BoardLayout(val width: Float, val height: Float, val gap: Float) {
-    val sideways = width > height
+class BoardLayout(val width: Float, val height: Float, val gap: Float, val sideways: Boolean = width > height) {
     private val columns = if (sideways) 31 else 12
     private val rows = if (sideways) 12 else 31
     val tileWidth = (width - gap * (columns - 1)) / columns

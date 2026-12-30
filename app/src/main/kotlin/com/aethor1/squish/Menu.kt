@@ -45,6 +45,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+private const val NOTIFICATIONS_OFF = "Allow notifications for Squish in Android settings to get reminders."
 private const val BACKUP_LIMIT = 8 * 1024 * 1024
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -70,7 +71,7 @@ fun Menu(
     }
 
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) remind(LocalTime.of(21, 0)) else notice = "Allow notifications for Squish in Android settings to get reminders."
+        if (granted) remind(LocalTime.of(21, 0)) else notice = NOTIFICATIONS_OFF
     }
     val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri != null) scope.launch {
@@ -158,6 +159,7 @@ fun Menu(
                             !on -> remind(null)
                             Reminder.canNotify(context) -> remind(LocalTime.of(21, 0))
                             Build.VERSION.SDK_INT >= 33 -> permission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                            else -> notice = NOTIFICATIONS_OFF
                         }
                     },
                     modifier = Modifier.semantics { contentDescription = "Nightly reminder" },

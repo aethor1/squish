@@ -40,7 +40,7 @@ class DayStore private constructor(private val context: Context) {
     private fun replace(days: Map<LocalDate, Day>) {
         state.value = days
         writer.execute {
-            if (state.value !== days) return@execute
+            if (state.value != days) return@execute
             val stream = try {
                 file.startWrite()
             } catch (error: java.io.IOException) {
