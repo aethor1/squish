@@ -30,8 +30,8 @@ test("backups round trip and broken ones are refused", () => {
 
 for (const one of JSON.parse(readFileSync(new URL("../app/src/test/resources/recaps.json", import.meta.url)))) {
   test(`the app and the site agree on ${one.name}`, () => {
-    const dates = [...one.moods].map((_, i) => add(one.from, i * one.every))
-    const recap = makeRecap(2026, Object.fromEntries(dates.map((day, i) => [day, { mood: Number(one.moods[i]), note: one.notes[day] ?? "" }])))
+    const days = [...one.moods].map((mood, i) => [add(one.from, i * one.every), mood]).filter(([, mood]) => mood !== "-")
+    const recap = makeRecap(2026, Object.fromEntries(days.map(([day, mood]) => [day, { mood: Number(mood), note: one.notes[day] ?? "" }])))
     const names = { run: "days", undefined: "nothing" }
     const scenes = script(recap, new Set(one.photos)).map(({ show, color, face, title, lines, note = null, from = null, length = 0 }) =>
       [names[show] ?? show, color, face, title, lines, note, from, length])

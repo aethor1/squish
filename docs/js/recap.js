@@ -30,7 +30,7 @@ function findComeback(entries) {
   const mean = week => average(week.map(([, { mood }]) => mood))
   const low = pick(weeks, (a, b) => mean(a) < mean(b))
   if (!low || mean(low) > 2.2) return null
-  const back = weeks.slice(weeks.indexOf(low) + 1).find(week => mean(week) >= GOOD)
+  const back = weeks.find(week => week[0][0] > low[6][0] && mean(week) >= GOOD)
   return back ? { from: low[0][0], to: back[0][0], length: between(low[0][0], back[0][0]) } : null
 }
 
@@ -131,7 +131,8 @@ export function script(recap, photographed = new Set()) {
     show: "board", color: null, face: heavy ? 4 : 5, title: "Hey. Sit with me a minute.",
     lines: [`You came to see me ${times(entries.length)} in ${recap.year}.`, "I kept every single one."],
   })
-  if (said(first)) {
+  const keep = dayToKeep(recap, photographed)
+  if (said(first) && first !== keep) {
     used.add(first)
     scenes.push({
       color: opening.mood, face: opening.mood, title: "The first thing you told me this year.", note: first,
@@ -144,10 +145,11 @@ export function script(recap, photographed = new Set()) {
   if (comeback) {
     const stretch = entries.filter(([day]) => day >= comeback.from && day < comeback.to)
     const hard = stretch.filter(([, { mood }]) => mood <= 2).length
-    const quote = said(comeback.from) ? comeback.from : pick(stretch.filter(([day]) => said(day)), (a, b) => a[1].mood < b[1].mood)?.[0]
+    const rank = ([day, { mood }]) => (day === comeback.from ? -1 : mood)
+    const quote = pick(stretch.filter(([day, { mood }]) => said(day) && !used.has(day) && mood <= 2), (a, b) => rank(a) < rank(b))?.[0]
     if (quote) used.add(quote)
     scenes.push({
-      color: 1, face: 1, title: `Then came ${monthDay(quote ?? comeback.from)}.`, note: quote,
+      color: 1, face: 1, title: `Then came ${monthDay(comeback.from)}.`, note: quote,
       lines: [
         `The days after it were heavy. ${hard} of the next ${comeback.length} days were hard ones.`,
         `You still came back and told me the truth, ${times(stretch.length)}.`,
@@ -197,7 +199,6 @@ export function script(recap, photographed = new Set()) {
     })
   }
 
-  const keep = dayToKeep(recap, photographed)
   if (keep) {
     scenes.push({
       show: "oneday", color: 6, face: 6, title: `If I could keep one day, it'd be ${monthDay(keep)}.`, note: said(keep) ? keep : undefined, from: keep,

@@ -72,7 +72,7 @@ class ScriptTest {
             fun text(key: String) = one.getValue(key).jsonPrimitive.content
             fun words(key: String) = one.getValue(key).jsonArray.map { it.jsonPrimitive.content }
             val notes = one.getValue("notes").jsonObject
-            val days = text("moods").withIndex().associate { (i, mood) ->
+            val days = text("moods").withIndex().filter { it.value != '-' }.associate { (i, mood) ->
                 val date = LocalDate.parse(text("from")).plusDays(i * text("every").toLong())
                 date to Day(mood.digitToInt(), notes["$date"]?.jsonPrimitive?.content.orEmpty())
             }
@@ -90,7 +90,7 @@ class ScriptTest {
                 }
             }
             assertEquals(text("name"), one.getValue("scenes").jsonArray.joinToString("\n"), scenes.joinToString("\n"))
-            assertEquals(text("name"), words("letter"), letter(recap).split(Regex("\n+")))
+            assertEquals(text("name"), words("letter").joinToString("\n\n").replace("Love,\n\n", "Love,\n"), letter(recap))
             assertEquals(text("name"), words("lines"), recapLines(recap))
         }
     }

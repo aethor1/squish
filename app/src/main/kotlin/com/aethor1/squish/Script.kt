@@ -63,7 +63,8 @@ fun script(recap: Recap, photographed: Set<LocalDate>): List<Scene> = buildList 
         ),
     )
 
-    if (first in said) {
+    val keep = dayToKeep(recap, photographed)
+    if (first in said && first != keep) {
         used += first
         add(
             Scene(
@@ -89,11 +90,12 @@ fun script(recap: Recap, photographed: Set<LocalDate>): List<Scene> = buildList 
     if (back != null) {
         val stretch = days.filterKeys { it >= back.from && it < back.to }
         val low = stretch.count { it.value.mood <= 2 }
-        val quote = back.from.takeIf { it in said } ?: stretch.keys.filter { it in said }.minByOrNull { stretch.getValue(it).mood }
+        val quote = stretch.filter { (date, day) -> date in said && date !in used && day.mood <= 2 }
+            .minByOrNull { (date, day) -> if (date == back.from) -1 else day.mood }?.key
         quote?.let { used += it }
         add(
             Scene(
-                Show.Nothing, 1, 1, "Then came ${(quote ?: back.from).format(monthDay)}.",
+                Show.Nothing, 1, 1, "Then came ${back.from.format(monthDay)}.",
                 listOf(
                     "The days after it were heavy. $low of the next ${back.length} days were hard ones.",
                     "You still came back and told me the truth, ${times(stretch.size)}.",
@@ -156,7 +158,6 @@ fun script(recap: Recap, photographed: Set<LocalDate>): List<Scene> = buildList 
         add(Scene(Show.Nothing, days.getValue(it).mood, 4, "Not every day was big.", listOf("I liked the small ones too. This one stuck with me."), it))
     }
 
-    val keep = dayToKeep(recap, photographed)
     if (keep != null) {
         add(
             Scene(

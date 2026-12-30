@@ -79,7 +79,7 @@ class Recap(
             val weeks = days.entries.toList().windowed(7).filter { it.last().key < it.first().key.plusDays(10) }
             val low = weeks.minByOrNull { week -> week.sumOf { it.value.mood } } ?: return null
             if (low.map { it.value.mood }.average() > 2.2) return null
-            val back = weeks.drop(weeks.indexOf(low) + 1).firstOrNull { week -> week.map { it.value.mood }.average() >= GOOD } ?: return null
+            val back = weeks.firstOrNull { week -> week.first().key > low.last().key && week.map { it.value.mood }.average() >= GOOD } ?: return null
             val from = low.first().key
             val to = back.first().key
             return Stretch(from, to, (to.toEpochDay() - from.toEpochDay()).toInt())

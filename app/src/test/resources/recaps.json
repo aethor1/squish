@@ -10,8 +10,8 @@
       ["board",null,5,"Hey. Sit with me a minute.",["You came to see me 17 times in 2026.","I kept every single one."],null,null,0],
       ["nothing",5,5,"The first thing you told me this year.",["What a way to walk in."],"2026-01-01",null,0],
       ["moods",5,5,"You know what I heard most? Great.",["You slid me there 6 times. I started leaning that way on my own."],null,null,0],
-      ["nothing",1,1,"Then came January 2.",["The days after it were heavy. 6 of the next 6 days were hard ones.","You still came back and told me the truth, 6 times."],"2026-01-02",null,0],
-      ["days",3,5,"And then, January 8.",["Your first good week in 6 days.","You might not have noticed it turning. I did."],null,"2026-01-02",13],
+      ["nothing",1,1,"Then came January 2.",["The days after it were heavy. 7 of the next 7 days were hard ones.","You still came back and told me the truth, 7 times."],"2026-01-02",null,0],
+      ["days",3,5,"And then, January 9.",["Your first good week in 7 days.","You might not have noticed it turning. I did."],null,"2026-01-02",14],
       ["days",6,6,"Look at you go.",["7 good days in a row, January 10 to January 16.","A full week where nothing knocked you over."],null,"2026-01-10",7],
       ["weekdays",5,5,"Can we talk about you and Thursdays?",["You light up. Every other day is competing for second.","Fridays came last. We don't have to discuss it."],null,null,0],
       ["nothing",3,4,"Not every day was big.",["I liked the small ones too. This one stuck with me."],"2026-01-17",null,0],
@@ -142,6 +142,41 @@
     ],
     "lines": [
       "10 days, mostly Okay"
+    ]
+  },
+  {
+    "name": "a random year with gaps, photos and odd notes",
+    "from": "2026-09-18",
+    "every": 1,
+    "moods": "33344-54333312111111110000001211111212121100002010000100001222356666555665665433",
+    "notes": {"2026-09-21":"won at Mario Kart with Priya.","2026-09-22":"biked to the river with Priya\nThen went straight to bed","2026-09-26":"won at Mario Kart with Nate!","2026-09-27":"tried rock climbing with Leo!","2026-09-29":"tried rock climbing with Zoe.","2026-10-01":"won at Mario Kart with Priya again","2026-10-02":"failed the chem quiz with Nate","2026-10-03":"broke my favorite mug with Zoe\nThen went straight to bed","2026-10-05":"biked to the river with Grandma.","2026-10-06":"got caught in the rain with Priya\nThen went straight to bed","2026-10-10":"tried rock climbing with Leo at 2 AM","2026-10-12":"slept until noon with Nate.","2026-10-14":"built a tiny catapult with Priya again","2026-10-15":"built a tiny catapult with Zoe","2026-10-17":"burned the pancakes with Nate","2026-10-21":"won at Mario Kart with Zoe.","2026-10-22":"missed the bus with Coach!","2026-10-24":"tried rock climbing with Dad 😀","2026-10-26":"burned the pancakes with the dog at 2 AM","2026-10-27":"learned a new chord with Zoe.","2026-10-31":"built a tiny catapult with Zoe 😀","2026-11-04":"tried rock climbing with Nate","2026-11-06":"tried rock climbing with the dog 😀","2026-11-10":"tried rock climbing with Dad 😀","2026-11-15":"tried rock climbing with Nate 😀","2026-11-17":"missed the bus with Grandma.","2026-11-23":"burned the pancakes with Coach at 2 AM","2026-11-27":"missed the bus with Nate.","2026-11-28":"failed the chem quiz with Leo at 2 AM","2026-11-29":"learned a new chord with Coach.","2026-12-01":"biked to the river with Dad.","2026-12-03":"biked to the river with Nate (long story)","2026-12-05":"burned the pancakes with Leo 😀","2026-12-06":"slept until noon with Zoe\nThen went straight to bed"},
+    "photos": ["2026-09-21","2026-09-22","2026-11-21"],
+    "scenes": [
+      ["board",null,4,"Hey. Sit with me a minute.",["You came to see me 79 times in 2026.","I kept every single one."],null,null,0],
+      ["moods",1,3,"So much of it was uphill.",["22 days were Rough, and you got through every one."],null,null,0],
+      ["nothing",1,1,"Then came October 9.",["The days after it were heavy. 39 of the next 39 days were hard ones.","You still came back and told me the truth, 39 times."],"2026-10-10",null,0],
+      ["days",3,5,"And then, November 17.",["Your first good week in 39 days.","You might not have noticed it turning. I did."],null,"2026-10-09",46],
+      ["days",6,6,"You were unstoppable.",["15 good days in a row, November 20 to December 4.","Two weeks and more without a bad one."],null,"2026-11-20",15],
+      ["nothing",4,5,"“Climbing.”",["That word showed up on 8 different days.","It must matter to you."],null,null,0],
+      ["nothing",4,4,"Not every day was big.",["I liked the small ones too. This one stuck with me."],"2026-09-22",null,0],
+      ["oneday",6,6,"If I could keep one day, it'd be November 23.",["Read it again. That happened. To you."],"2026-11-23","2026-11-23",0],
+      ["photos",3,6,"I went through your good days.",["I couldn't pick, so here."],null,null,0],
+      ["letter",null,5,"I wrote you something.",[],null,null,0],
+      ["ending",3,4,"The comeback year.",["You made it here. I'm proud of you. See you tomorrow night?"],null,null,0]
+    ],
+    "letter": [
+      "Dear you,",
+      "Around October 9 I wasn't sure what to say, so I just stayed. Then one evening you slid me toward the good side again, and I knew you were going to be okay.",
+      "When next year gets loud, come back to November 23. “burned the pancakes with Coach at 2 AM.” You get to keep that forever.",
+      "And remember December. You were so light in December.",
+      "There's a blank tile waiting for tomorrow. I can't wait to see what color it is.",
+      "Love,",
+      "Squish"
+    ],
+    "lines": [
+      "79 days, mostly Rough",
+      "15 good days in a row",
+      "Best month: December"
     ]
   }
 ]
