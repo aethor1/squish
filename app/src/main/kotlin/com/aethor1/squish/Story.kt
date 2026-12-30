@@ -1,5 +1,6 @@
 package com.aethor1.squish
 
+import android.util.Log
 import com.google.mlkit.genai.common.DownloadStatus
 import com.google.mlkit.genai.common.FeatureStatus
 import com.google.mlkit.genai.prompt.Generation
@@ -12,6 +13,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 
+private const val TAG = "Squish"
 private const val NOTES_IN_PROMPT = 5000
 
 val monthDay: DateTimeFormatter = DateTimeFormatter.ofPattern("MMMM d", Locale.ENGLISH)
@@ -56,7 +58,9 @@ object StoryWriter {
         val plain = Story(letter(recap))
         if (recap.days.values.none { it.note.isNotBlank() }) return plain
         return withModel { model ->
-            when (model.checkStatus()) {
+            val status = model.checkStatus()
+            Log.i(TAG, "On-device AI status $status")
+            when (status) {
                 FeatureStatus.AVAILABLE -> {
                     val reply = withTimeoutOrNull(60_000) { model.generateContent(storyPrompt(recap)) }
                     val text = reply?.candidates?.firstOrNull()?.text?.trim().orEmpty()
@@ -86,6 +90,7 @@ object StoryWriter {
     } catch (error: CancellationException) {
         throw error
     } catch (error: Exception) {
+        Log.w(TAG, "On-device AI failed", error)
         null
     }
 }
@@ -93,6 +98,5 @@ object StoryWriter {
 suspend fun bestPhotos(context: android.content.Context, recap: Recap): List<Pair<LocalDate, DayPhoto>> = buildList {
     for (date in recap.bestDays) {
         Photos.on(context, date).firstOrNull()?.let { add(date to it) }
-        if (size == 12) break
     }
 }.sortedBy { it.first }
